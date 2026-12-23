@@ -30,7 +30,7 @@ void AHarborHUD::BuildScreen()
     const int Page=FMath::Clamp(P.Scroll,0,PageCount-1);
     Text(FString::Printf(TEXT("现有资金 %d 元   ·   第 %d / %d 页"),G.S.Wallet,Page+1,PageCount),X+WW-330,Y+18,15,Paper);
     const float GridX=X+19,GridY=Y+66,Column=(WW-52)/3;
-    const int First=Page*30,Last=FMath::Min(Tide::CountKinds,First+30);
+    const int First=Page*30,Last=FMath::Min<int>(static_cast<int>(Tide::CountKinds),First+30);
     for(int i=First;i<Last;i++)
     {
         const int Local=i-First,Row=Local/3,Col=Local%3;
@@ -208,5 +208,6 @@ void AHarborHUD::EventScreen()
     Text(FString::Printf(TEXT("所需预算  %d 元   ·   当前余额 %d 元"),E.Cost,S.Wallet),W*.5-305,H*.5+146,14,Gold);
     Text(TEXT("决定会写入岛屿年鉴，随后回到日常经营。"),W*.5-305,H*.5+186,13,Muted);
 }
+
 
 
