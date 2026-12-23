@@ -27,7 +27,7 @@ ACoastalScene::ACoastalScene()
     GroundLayer=Layer(TEXT("Grassland"));OceanLayer=Layer(TEXT("Ocean"));WildLayer=Layer(TEXT("Wild"));
     PeopleLayer=Layer(TEXT("Neighbors"));MotionLayer=Layer(TEXT("Boats"));LightsLayer=Layer(TEXT("Lanterns"));
     CursorLayer=Layer(TEXT("Cursor"));GridLayer=Layer(TEXT("Parcels"));PlayerLayer=Layer(TEXT("Captain"));
-    WeatherLayer=Layer(TEXT("Weather"));GlassLayer=Layer(TEXT("Ghost"));
+    WeatherLayer=Layer(TEXT("Weather"));CloudLayer=Layer(TEXT("Clouds"));GlassLayer=Layer(TEXT("Ghost"));
 }
 UProceduralMeshComponent* ACoastalScene::MakeLayer(FName Name)
 {
@@ -178,6 +178,23 @@ void ACoastalScene::RebuildIsland(const Tide::FSim& Sim)
     Deep(-bound,-bound,x0,bound);Deep(x1,-bound,bound,bound);
     Deep(x0,-bound,x1,y0);Deep(x0,y1,x1,bound);
     GroundMesh.Bake(GroundLayer,Base,0,false);Ocean.Bake(OceanLayer,Sea,0,false);
+    Batch Foam;Foam.Set(FVector::ZeroVector);Foam.SeasonId=Season;Foam.Reserve(2400);
+    for(int I=0;I<36;I++)
+    {
+        double A=2*PI*I/36.;P Shore=FVector2D(8.0+13.0*FMath::Cos(A),16.5*FMath::Sin(A));
+        if(Coast(Island,Shore)<.25)continue;
+        Foam.Ring(WorldAt(Island,Shore,2),90.+14.*FMath::Sin(I*1.7),15,0xf4f0d3,8,A,A+1.55);
+    }
+    Foam.Bake(WeatherLayer,Base,0,false);
+    Batch Clouds;Clouds.Set(FVector::ZeroVector);Clouds.Reserve(1600);
+    for(int I=0;I<9;I++)
+    {
+        double A=2*PI*I/9.;P TilePos(6+FMath::Cos(A)*(15+I%3),FMath::Sin(A)*(14+I%4));
+        V Cloud=WorldAt(Island,TilePos,1480.+I%3*90.);
+        Clouds.Oval(Cloud,V(720.+I%3*90,340.+I%2*80,95.+I%3*35),0xf7fbf3,10,4,.18);
+        Clouds.Oval(Cloud+V(370,-90,40),V(430,250,75),0xf7fbf3,9,3,.17);
+    }
+    Clouds.Bake(CloudLayer,Glass,0,false);
     // Vegetation and driftwood are embedded on the permanent terrain layer.
     FRandomStream R(9357+Island*17);
     Scenery.Set(V::ZeroVector);

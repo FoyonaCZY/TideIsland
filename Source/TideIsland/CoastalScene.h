@@ -36,6 +36,7 @@ public:
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> OceanLayer;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> WildLayer;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> WeatherLayer;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> CloudLayer;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> PeopleLayer;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> MotionLayer;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> LightsLayer;

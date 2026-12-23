@@ -6,6 +6,11 @@ using namespace Tide::Clay;
 void ACoastalScene::Animate(AIslandCaptain& Captain,float Delta)
 {
     PeopleTick+=Delta;WorldTime+=Delta;if(PeopleTick<.14)return;PeopleTick=0;
+    if(CloudLayer)
+    {
+        const float Drift=FMath::Sin(WorldTime*.008f)*420.f;
+        CloudLayer->SetWorldLocation(FVector(Drift,0,FMath::Sin(WorldTime*.003f)*28.f));
+    }
     Batch Hero;Hero.SeasonId=Season;Hero.TileSeed=Captain.Game.S.Seed;Hero.Reserve(500);
     Hero.Person(WorldAt(Captain.Game.S.Local,Captain.Game.S.Player,8),Captain.Heading,Captain.Gait,Captain.Moving?1.:.12,Captain.Game.S.Color,Captain.Game.S.Hair,Captain.Game.S.Hat,Captain.Game.S.Hair,25,true,Captain.Moving?1.:0.);
     Hero.Bake(PlayerLayer,Base,0,true);

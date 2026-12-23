@@ -1,247 +1,284 @@
 #include "HarborHUD.h"
-#include "IslandCaptain.h"
 #include "TideIsland.h"
 #include "Engine/Canvas.h"
 #include "CanvasItem.h"
+#include "Engine/Texture2D.h"
 #include "Engine/Engine.h"
-#include "Engine/Font.h"
 #include "GameFramework/PlayerController.h"
-#include "Kismet/GameplayStatics.h"
+#include "ImageUtils.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 
-
-using namespace Tide;
+using namespace Harbor;
+static FLinearColor HarborColor(uint32 Value,double Alpha)
+{
+    FLinearColor Col=FLinearColor::FromSRGBColor(FColor(uint8(Value>>16),uint8(Value>>8),uint8(Value),255));
+    Col.A=float(FMath::Clamp(Alpha,0.,1.));return Col;
+}
 void AHarborHUD::BeginPlay()
 {
     Super::BeginPlay();
-    if(auto* PC=GetWorld()->GetFirstPlayerController())OwnerPawn=Cast<AIslandCaptain>(PC->GetPawn());
-}
-void AHarborHUD::Panel(float X,float Y,float WW,float HH,FLinearColor C,float Border)
-{
-    if(!Canvas)return;
-    FCanvasTileItem Tile(FVector2D(X,Y),FVector2D(WW,HH),C);Tile.BlendMode=SE_BLEND_Translucent;Canvas->DrawItem(Tile);
-    if(Border>0)
+    FString Path=FPaths::ProjectContentDir()/TEXT("Island");
+    auto Load=[&](const FString& Stem)
     {
-        Line(X,Y,X+WW,Y,C,Border);Line(X,Y+HH,X+WW,Y+HH,C,Border);
-        Line(X,Y,X,Y+HH,C,Border);Line(X+WW,Y,X+WW,Y+HH,C,Border);
+        const FString File=Path/(Stem+TEXT(".png"));
+        if(!FPaths::FileExists(File))return static_cast<UTexture2D*>(nullptr);
+        auto* Tex=FImageUtils::ImportFileAsTexture2D(File);
+        if(Tex){Tex->NeverStream=true;Tex->Filter=TF_Bilinear;Tex->AddressX=TA_Clamp;Tex->AddressY=TA_Clamp;Tex->UpdateResource();}
+        return Tex;
+    };
+    Masks=Load(TEXT("Masks"));Icons=Load(TEXT("Icons"));Cover=Load(TEXT("Title"));
+    GoodsSheet=Load(TEXT("Goods"));Blueprints=Load(TEXT("Buildings"));Portraits=Load(TEXT("Portraits"));
+    TArray<FString> Map;
+    FFileHelper::LoadFileToStringArray(Map,*(Path/TEXT("Text.map")));
+    for(auto& Line:Map)
+    {
+        TArray<FString> Values;Line.ParseIntoArrayWS(Values);
+        if(Values.Num()!=9)continue;
+        int D[9];for(int k=0;k<9;k++)D[k]=FCString::Atoi(*Values[k]);
+        Letters.Add(D[0],{D[1],D[2],D[3],D[4],D[5],D[6],D[7],D[8]});
+        while(FontPages.Num()<=D[1])FontPages.Add(Load(FString::Printf(TEXT("Text%d"),FontPages.Num())));
     }
+    UE_LOG(LogTideIsland,Display,TEXT("Harbor typography: %d glyphs / %d sheets | logo=%d icons=%d goods=%d buildings=%d portraits=%d"),Letters.Num(),FontPages.Num(),Cover?1:0,Icons?1:0,GoodsSheet?1:0,Blueprints?1:0,Portraits?1:0);
 }
-void AHarborHUD::Text(FString S,float X,float Y,float Size,FLinearColor C,bool)
+void AHarborHUD::Blit(UTexture2D* Tex,double X,double Y,double Width,double Height,double U,double V,double UW,double VH,uint32 Tint,double Alpha,double Rot)
 {
-    if(!Canvas||!GEngine)return;
-    FCanvasTextItem I(FVector2D(X,Y),FText::FromString(S),GEngine->GetMediumFont(),C);
-    I.Scale=FVector2D(Size/22.,Size/22.);I.EnableShadow(FLinearColor(0,.02,.03,.20));Canvas->DrawItem(I);
+    if(!Tex||!Tex->GetResource()||Width<=0||Height<=0||Opacity*Alpha<.004)return;
+    const double Tx=Tex->GetSizeX(),Ty=Tex->GetSizeY();
+    FCanvasTileItem Item({(X+ShiftX)*Sc,(Y+ShiftY)*Sc},Tex->GetResource(),{Width*Sc,Height*Sc},{U/Tx,V/Ty},{(U+UW)/Tx,(V+VH)/Ty},HarborColor(Tint,Opacity*Alpha));
+    Item.BlendMode=SE_BLEND_Translucent;
+    if(Rot!=0){Item.Rotation=FRotator(0,Rot,0);Item.PivotPoint=FVector2D(.5,.5);}
+    Canvas->DrawItem(Item);
 }
-void AHarborHUD::Line(float X,float Y,float X2,float Y2,FLinearColor C,float Thickness)
+void AHarborHUD::Rect(double X,double Y,double Width,double Height,uint32 Tint,double Alpha)
 {
-    if(Canvas)Canvas->K2_DrawLine(FVector2D(X,Y),FVector2D(X2,Y2),Thickness,C);
+    if(Width<=0||Height<=0||Opacity*Alpha<.004)return;
+    FCanvasTileItem Item({(X+ShiftX)*Sc,(Y+ShiftY)*Sc},{Width*Sc,Height*Sc},HarborColor(Tint,Alpha*Opacity));
+    Item.BlendMode=SE_BLEND_Translucent;Canvas->DrawItem(Item);
 }
-void AHarborHUD::Button(float X,float Y,float WW,float HH,FString Label,FName Action,int A,int B,bool Primary,bool Enabled)
+void AHarborHUD::Mask(int I,double X,double Y,double Width,double Height,uint32 Tint,double Alpha)
 {
-    FLinearColor Color=Enabled?(Primary?Teal:Paper):FLinearColor(.78,.76,.69,.62);
-    Panel(X,Y,WW,HH,Color,1);
-    if(Primary)Panel(X,Y,4,HH,Gold);
-    Text(Label,X+16,Y+HH*.30,17,Enabled?(Primary?Paper:Ink):Muted);
-    if(Action!=NAME_None)Hits.Add({X,Y,WW,HH,Action,A,B});
+    Blit(Masks,X,Y,Width,Height,I%4*256+1,I/4*256+1,254,254,Tint,Alpha);
 }
-void AHarborHUD::Card(float X,float Y,float WW,float HH,FString Title,FString Body,FLinearColor Accent)
+void AHarborHUD::Round(double X,double Y,double Width,double Height,double Radius,uint32 Tint,double Alpha)
 {
-    Panel(X,Y,WW,HH,Paper,1);
-    if(Accent!=FLinearColor::Transparent)Panel(X,Y,4,HH,Accent);
-    Text(Title,X+18,Y+16,17,Ink);
-    Text(Body,X+18,Y+48,14,Muted);
+    if(!Masks||Radius<=1.){Rect(X,Y,Width,Height,Tint,Alpha);return;}
+    if(Width<=0||Height<=0)return;
+    double R=FMath::Min3(Width*.5,Height*.5,Radius);
+    double A[]={X,X+R,X+Width-R,X+Width};
+    double B[]={Y,Y+R,Y+Height-R,Y+Height};
+    double U[]={4.,58.,198.,252.};
+    for(int x=0;x<3;++x)for(int y=0;y<3;++y)
+        Blit(Masks,A[x],B[y],A[x+1]-A[x],B[y+1]-B[y],U[x],U[y],U[x+1]-U[x],U[y+1]-U[y],Tint,Alpha);
+}
+void AHarborHUD::Shade(double X,double Y,double Width,double Height,double Radius,double Alpha)
+{
+    double R=FMath::Min3(Width*.49,Height*.49,Radius+5);
+    double A[]={X-16,X+R,X+Width-R,X+Width+16};
+    double B[]={Y-11,Y+R+5,Y+Height-R+5,Y+Height+21};
+    double U[]={1.,94.,162.,255.};
+    for(int x=0;x<3;x++)for(int y=0;y<3;y++)
+        Blit(Masks,A[x],B[y],A[x+1]-A[x],B[y+1]-B[y],256+U[x],U[y],U[x+1]-U[x],U[y+1]-U[y],0x132d32,Alpha);
+}
+void AHarborHUD::Box(double X,double Y,double Width,double Height,double Radius,uint32 Tint,double Alpha)
+{
+    Shade(X,Y,Width,Height,Radius,.32*Alpha);
+    Round(X,Y+3,Width,Height,Radius,Tint==Paper?0xd1ab72:Deep,Alpha);
+    Round(X,Y,Width,Height,Radius,Tint,Alpha);
+}
+void AHarborHUD::Dot(double X,double Y,double R,uint32 Tint,double Alpha){Blit(Masks,X-R,Y-R,2*R,2*R,516,4,248,248,Tint,Alpha);}
+void AHarborHUD::Stroke(double X,double Y,double XX,double YY,double Thick,uint32 Tint,double Alpha)
+{
+    Canvas->K2_DrawLine({(X+ShiftX)*Sc,(Y+ShiftY)*Sc},{(XX+ShiftX)*Sc,(YY+ShiftY)*Sc},float(Thick*Sc),HarborColor(Tint,Alpha*Opacity));
+}
+void AHarborHUD::Icon(int Id,double X,double Y,double Size,double Alpha,double Rot)
+{
+    if(Id>=0)Blit(Icons,X-Size*.5,Y-Size*.5,Size,Size,Id%12*144,Id/12*144,144,144,White,Alpha,Rot);
+}
+void AHarborHUD::Good(int Id,double X,double Y,double Size,double Alpha)
+{
+    if(Id>=0)Blit(GoodsSheet,X-Size*.5,Y-Size*.5,Size,Size,Id%12*144,Id/12*144,144,144,White,Alpha);
+}
+void AHarborHUD::Drawing(int Id,double X,double Y,double Size,double Alpha)
+{
+    if(Blueprints)Blit(Blueprints,X-Size*.5,Y-Size*.5,Size,Size,Id%7*256,Id/7*256,256,256,White,Alpha);
+    else Icon(Hammer,X,Y,Size,Alpha);
+}
+void AHarborHUD::Face(int Id,double X,double Y,double Size,double Alpha)
+{
+    if(Portraits)Blit(Portraits,X-Size*.5,Y-Size*.5,Size,Size,Id%8*192,Id/8*192,192,192,White,Alpha);
+    else Icon(Resident,X,Y,Size,Alpha);
+}
+double AHarborHUD::Len(const FString& Text,double Size,double Spacing)const
+{
+    double X=0;
+    for(int i=0;i<Text.Len();i++)
+    {
+        const auto* G=Letters.Find(int(Text[i]));
+        X+=Size*((G?G->Advance:Text[i]==' '?17:56)/56.)+Spacing;
+    }
+    return FMath::Max(0.,X-Spacing);
+}
+double AHarborHUD::Txt(const FString& Text,double X,double CY,double Size,uint32 Tint,int Align,double MaxWidth,double Alpha,bool Bold,double Spacing)
+{
+    if(Text.IsEmpty())return 0;
+    double Actual=Len(Text,Size,Spacing);
+    if(MaxWidth>0&&Actual>MaxWidth){Size*=MaxWidth/Actual;Spacing*=MaxWidth/Actual;Actual=MaxWidth;}
+    double CursorX=X-Actual*Align*.5;
+    if(FontPages.IsEmpty()||!FontPages[0]||Letters.IsEmpty())
+    {
+        if(GEngine)
+        {
+            FCanvasTextItem Fallback({(CursorX+ShiftX)*Sc,(CY+ShiftY-Size*.5)*Sc},FText::FromString(Text),GEngine->GetMediumFont(),HarborColor(Tint,Opacity*Alpha));
+            Fallback.Scale=FVector2D(Size*Sc/13.,Size*Sc/13.);Canvas->DrawItem(Fallback);
+        }
+        return Actual;
+    }
+    double A=Size/56.;
+    for(int k=0;k<Text.Len();k++)
+    {
+        int Code=Text[k];
+        if(Code==32||Code==0x3000){CursorX+=(Code==32?17:56)*A+Spacing;continue;}
+        const auto* G=Letters.Find(Code);
+        if(!G)
+        {
+            if(!Missing.Contains(Code)){Missing.Add(Code);UE_LOG(LogTideIsland,Warning,TEXT("Missing glyph %04x"),Code);}
+            G=Letters.Find(63);
+        }
+        if(!G)continue;
+        auto* Texture=FontPages[G->Page].Get();
+        double L=CursorX+(G->DX-1)*A,Top=CY+(G->DY-1)*A;
+        double WW=(G->W+2)*A,HH=(G->H+2)*A;
+        Blit(Texture,L,Top,WW,HH,G->X-1,G->Y-1,G->W+2,G->H+2,Tint,Alpha);
+        if(Bold)Blit(Texture,L+.57,Top,WW,HH,G->X-1,G->Y-1,G->W+2,G->H+2,Tint,Alpha*.78);
+        CursorX+=G->Advance*A+Spacing;
+    }
+    return Actual;
+}
+double AHarborHUD::Lines(const FString& Text,double X,double CY,double Size,double Wrap,uint32 Tint,double Gap,int Limit,int Align)
+{
+    FString Buf;
+    int Row=0;
+    for(int i=0;i<Text.Len();i++)
+    {
+        if(Text[i]=='\n'||(Len(Buf+FString::Chr(Text[i]),Size)>Wrap&&Buf.Len()&&FCString::Strchr(TEXT("，。！？、；”」）"),Text[i])==nullptr))
+        {
+            if(Row==Limit-1){Buf+=TEXT("…");break;}
+            Txt(Buf,X,CY+Size*Row++*Gap,Size,Tint,Align,Wrap);
+            Buf.Empty();
+        }
+        if(Text[i]!='\n'&&(Buf.Len()||Text[i]!=' '))Buf.AppendChar(Text[i]);
+    }
+    if(Buf.Len())Txt(Buf,X,CY+Size*Row++*Gap,Size,Tint,Align,Wrap);
+    return Size*Row*Gap;
+}
+void AHarborHUD::Meter(double X,double Y,double Width,double Height,double Fill,uint32 Fore,uint32 Back)
+{
+    Round(X,Y,Width,Height,Height*.5,Back);
+    if(Fill>0)Round(X,Y,Width*FMath::Min(1.,Fill),Height,Height*.5,Fore);
+}
+bool AHarborHUD::Hit(double X,double Y,double Width,double Height,FName Id,int A,int B,FString Help)
+{
+    FTideHit V={X+ShiftX,Y+ShiftY,Width,Height,Id,A,B};Hits.Add(V);
+    bool Active=V.Inside(Mx,My);
+    if(Active&&!Help.IsEmpty()){Tip=Help;TipX=V.X+V.W*.5;TipY=V.Y-12;}
+    return Active;
+}
+double AHarborHUD::Hover(double X,double Y,double Width,double Height,FName Id,int A,int B,FString Help)
+{
+    bool Active=Hit(X,Y,Width,Height,Id,A,B,Help);
+    auto K=HashCombine(GetTypeHash(Id),GetTypeHash(A*12347+B*2741+int(Captain->Page)*413));
+    double& V=Motion.FindOrAdd(K);
+    V=FMath::FInterpConstantTo(V,Active?1.:0.,Dt,10.);
+    return Captain->Subtle?double(Active):V;
+}
+bool AHarborHUD::Find(FName Id,int Param,FVector2D& Pixel)const
+{
+    for(auto& V:Hits)if(V.Id==Id&&V.A==Param){Pixel={(V.X+V.W*.5)*Sc,(V.Y+V.H*.5)*Sc};return true;}
+    return false;
 }
 bool AHarborHUD::Over()const
 {
-    if(!OwnerPawn||!Canvas)return false;
-    FVector2D P=OwnerPawn->Cursor;
-    if(OwnerPawn->Page!=EPage::Play)return true;
-    return P.X>W-286||P.Y<88||P.Y>H-100;
+    if(!Captain)return false;
+    for(int i=Hits.Num()-1;i>=0;--i)if(Hits[i].Inside(Captain->Cursor.X/Sc,Captain->Cursor.Y/Sc))return true;
+    return !Captain->Planning()&&Captain->Page!=EPage::Play;
 }
 bool AHarborHUD::Click()
 {
-    if(!OwnerPawn)return false;
-    AIslandCaptain& P=*OwnerPawn;FVector2D C=P.Cursor;
-    for(int i=Hits.Num()-1;i>=0;--i)if(Hits[i].Inside(C.X,C.Y)){const auto Hit=Hits[i];P.Command(Hit.Id,Hit.A,Hit.B);return true;}
-    if(P.Page==EPage::Play)
+    if(!Captain||Captain->Page!=DrawnPage)return false;
+    for(int i=Hits.Num()-1;i>=0;--i)if(Hits[i].Inside(Captain->Cursor.X/Sc,Captain->Cursor.Y/Sc))
     {
-        if(C.X>W-300&&C.Y>H-280)return true;
-        return P.ClickGame(C.X,C.Y);
+        const auto V=Hits[i];if(V.Id!=NAME_None)Captain->Command(V.Id,V.A,V.B);return true;
     }
-    if(P.Page==EPage::Build)return P.ClickGame(C.X,C.Y);
-    return false;
+    if(Captain->Page==EPage::Play||Captain->Planning())return Captain->ClickGame(Captain->Cursor.X,Captain->Cursor.Y);
+    return true;
 }
-void AHarborHUD::DrawHUD()
+void AHarborHUD::Button(double X,double Y,double Width,double Height,const FString& Label,FName Id,int A,int B,int Style,int IconId,bool Active,FString Help)
 {
-    Super::DrawHUD();Hits.Reset();
-    if(!Canvas)return;
-    W=Canvas->SizeX;H=Canvas->SizeY;
-    if(!OwnerPawn)OwnerPawn=Cast<AIslandCaptain>(GetOwningPawn());
-    if(!OwnerPawn)return;
-    Scale=FMath::Clamp(OwnerPawn->HudScale/100.f,.8f,1.3f);
-    if(!OwnerPawn->IsPlaying||OwnerPawn->Page==EPage::Title){TitleScreen();return;}
-    if(OwnerPawn->Page==EPage::NewGame){NewGameScreen();return;}
-    if(OwnerPawn->Page==EPage::Play){GameScreen();return;}
-    if(OwnerPawn->Page==EPage::Build){BuildScreen();return;}
-    if(OwnerPawn->Page==EPage::Project){ProjectScreen();return;}
-    if(OwnerPawn->Page==EPage::Person||OwnerPawn->Page==EPage::Chat){CitizenScreen();return;}
-    if(OwnerPawn->Page==EPage::Map){MapScreen();return;}
-    if(OwnerPawn->Page==EPage::Freight||OwnerPawn->Page==EPage::Shop){OrderScreen();return;}
-    if(OwnerPawn->Page==EPage::Finance){FinanceScreen();return;}
-    if(OwnerPawn->Page==EPage::Stocks||OwnerPawn->Page==EPage::Pantry){StockScreen();return;}
-    if(OwnerPawn->Page==EPage::Journal){JournalScreen();return;}
-    if(OwnerPawn->Page==EPage::Event){EventScreen();return;}
-    ModalScreen();
+    if(!Active)Id=NAME_None;
+    double Hovered=Active?Hover(X,Y,Width,Height,Id,A,B,Help):double(Hit(X,Y,Width,Height,Id,A,B,Help))*.05;
+    double Top=Y-2*Hovered,Mid=Top+Height*.5,R=FMath::Min(Height*.43,16.);
+    uint32 Bg=Style==Primary?Sea:Style==Danger?Red:Style==Special?Gold:Style==OnDark?Petrol:Style==Selected?0xc3e1cb:Style==SoftDark?Deep:Style==OnLight?Soft:Fresh;
+    uint32 Fg=Style==Primary||Style==Danger||Style==OnDark||Style==SoftDark?Fresh:Style==Selected?0x10594e:Ink;
+    if(!Active){Bg=Style==OnDark?Petrol:0xebe2ce;Fg=Style==OnDark?0x89a6a1:0x978f78;}
+    if(Style!=Quiet)
+    {
+        if(Style!=OnLight&&Style!=Selected)Round(X,Top+3.,Width,Height,R,Style==Primary||Style==OnDark||Style==Danger||Style==SoftDark?Deep:Style==Special?0xca832b:0xb09b73,.85);
+        Round(X,Top,Width,Height,R,Bg,Style==SoftDark?.90:1.);
+    }
+    if(Hovered>0)Round(X,Top,Width,Height,R,Style==Quiet?Sea:Style==Neutral||Style==OnLight?Gold:White,Hovered*(Style==Quiet?.15:.20));
+    double Size=Height<39?17.:Height<50?19.:22.;
+    if(IconId>=0)
+    {
+        Icon(IconId,X+Height*.57,Mid,Height*.72+Hovered*2.,Active?1.:.67,Hovered*-4.);
+        Txt(Label,X+Width*.5+Height*.30,Mid,Size,Fg,1,Width-Height*1.21,1,true);
+    }
+    else Txt(Label,X+Width*.5,Mid,Size,Fg,1,Width-14,1,Style!=Quiet);
 }
-void AHarborHUD::GameScreen()
+void AHarborHUD::PageButton(double X,double Y,double Wid,double High,const FString& Text,EPage Page,int IconId,int Style,int Tab)
+{Button(X,Y,Wid,High,Text,TEXT("Page"),int(Page),Tab,Style,IconId);}
+void AHarborHUD::Chip(double X,double Y,double Width,const FString& Name,uint32 Tint,uint32 FG,double Height)
 {
-    AIslandCaptain& P=*OwnerPawn;auto& G=P.Game;auto& L=G.Here();
-    auto* PC=GetWorld()->GetFirstPlayerController();
-    const int Hour=G.S.Minute/60;
-    const double DayPart=double(G.S.Minute-Tide::DayStart)/(Tide::Dusk-Tide::DayStart);
-    const FString Clock=FString::Printf(TEXT("%02d:%02d"),Hour,G.S.Minute%60);
-    const float Left=24,Top=22;
-    Panel(Left,Top,450,80,Ink);
-    Text(TEXT("潮汐岛   /   TIDE ISLAND"),Left+20,Top+13,18,Paper,true);
-    Text(FString::Printf(TEXT("%s    %s"),*Tide::DateText(G.S.Day),*Clock),Left+21,Top+43,15,FLinearColor(.78,.84,.80));
-    Panel(492,Top,180,80,Ink);Text(TEXT("岛屿资金"),511,Top+11,12,Muted);
-    Text(FString::Printf(TEXT("%s 元"),*Tide::Cash(G.S.Wallet)),510,Top+37,22,G.S.Wallet<0?Orange:Paper);
-    Panel(684,Top,212,80,Ink);Text(TEXT("岛民"),703,Top+11,12,Muted);
-    Text(FString::Printf(TEXT("%d 人   ·   幸福 %d"),G.S.Population(),L.Happy()),702,Top+37,17,Paper);
-    Panel(908,Top,224,80,Ink);Text(TEXT("海岛状态"),928,Top+11,12,Muted);
-    Text(FString::Printf(TEXT("%s   %s   体力 %d"),Tide::Sky[FMath::Clamp(G.S.Weather,0,4)],Tide::Season[G.S.Season()],G.S.Energy),927,Top+37,16,Paper);
-    const float BarX=24,BarY=116,BarW=1108;
-    Panel(BarX,BarY,BarW,5,FLinearColor(.08,.15,.16));
-    Panel(BarX,BarY,BarW*FMath::Clamp(DayPart,0.,1.),5,Gold);
-    Button(W-282,22,258,52,FString::Printf(TEXT("%s  ▾"),Tide::Isle[G.S.Local]),TEXT("Map"),0,0,true);
-    Button(W-282,82,124,44,TEXT("建造  B"),TEXT("Page"),int(EPage::Build));
-    Button(W-150,82,126,44,TEXT("航海图  M"),TEXT("Page"),int(EPage::Map));
-    const float CardW=248,CardX=W-272;
-    Panel(CardX,143,248,254,Ink);
-    Text(TEXT("今日建议"),CardX+18,160,17,Gold);
-    Text(G.Tips(),CardX+18,192,15,Paper);
-    int Objective=G.Objective();
-    if(G.S.Chapter<StoryCount)
-    {
-        Text(Chapters[G.S.Chapter].Name,CardX+18,260,17,Gold);
-        Text(Chapters[G.S.Chapter].Goal,CardX+18,292,14,Paper);
-        Panel(CardX+18,352,212,8,FLinearColor(.23,.30,.30));
-        Panel(CardX+18,352,212*FMath::Clamp(G.Objective()/100.,0.,1.),8,Green);
-        if(G.Objective()>=100)Button(CardX+18,368,212,24,TEXT("领取本章建设金"),TEXT("Chapter"));
-    }
-    else Text(TEXT("岛屿已进入自由发展"),CardX+18,277,15,Paper);
-    Text(FString::Printf(TEXT("%d  常住居民"),L.People.Num()),CardX+18,419,14,Muted);
-    Panel(24,H-134,1108,42,Ink);
-    int IDs[]={Timber,Rock,Grain,Carrot,Bread,Fish,GrainSeed};
-    FString Items=TEXT("岛主背包   ");
-    for(int I:IDs)Items+=FString::Printf(TEXT("%s  %d     "),Goods[I].Label,G.S.Pack.IsValidIndex(I)?G.S.Pack[I]:0);
-    Text(Items,42,H-122,14,Paper);
-    Button(24,H-79,132,46,TEXT("市场  M"),TEXT("Page"),int(EPage::Shop));
-    Button(166,H-79,132,46,TEXT("货单  O"),TEXT("Page"),int(EPage::Freight));
-    Button(308,H-79,132,46,TEXT("岛仓  I"),TEXT("Page"),int(EPage::Stocks));
-    Button(450,H-79,132,46,TEXT("银行  K"),TEXT("Page"),int(EPage::Finance));
-    Button(592,H-79,132,46,TEXT("航海记  J"),TEXT("Page"),int(EPage::Journal));
-    Button(734,H-79,148,46,TEXT("暂停  Space"),TEXT("Pause"));
-    Button(892,H-79,110,46,TEXT("存档"),TEXT("Save"),0);
-    Button(1012,H-79,120,46,TEXT("下一时辰 T"),TEXT("Page"),int(EPage::Closing));
-    if(OwnerPawn->MouseOK)
-    {
-        FActionTile Hover=OwnerPawn->Nearest(OwnerPawn->Point,true);
-        if(Hover.Person||Hover.Place||Hover.Node>=0)
-        {
-            FString Label=OwnerPawn->Prompt(Hover);float X=FMath::Min(W-280.f,OwnerPawn->Cursor.X+18),Y=FMath::Min(H-106.f,OwnerPawn->Cursor.Y+17);
-            Panel(X,Y,260,38,Ink);Text(Label,X+11,Y+9,14,Paper);
-        }
-    }
-    Panel(24,H-184,1108,34,FLinearColor(.97,.91,.76,.90));
-    Text(G.Notice,40,H-175,15,G.GoodNews?Teal:Orange);
+    Round(X,Y,Width,Height,Height*.5,Tint);Txt(Name,X+Width*.5,Y+Height*.5,16.5,FG,1,Width-10,1,true);
 }
-void AHarborHUD::ModalScreen()
+void AHarborHUD::Hotkey(double X,double Y,double Width,const FString& Key,bool LightMode)
 {
-    AIslandCaptain& P=*OwnerPawn;
-    Panel(0,0,W,H,FLinearColor(.08,.17,.18,.48));
-    float X=FMath::Max(50.,W*.5-354),Y=FMath::Max(50.,H*.5-260);
-    Panel(X,Y,708,520,Ink);
-    Text(TEXT("潮汐岛"),X+30,Y+24,29,Paper);
-    Text(TEXT("从容经营一座会呼吸的海岛"),X+32,Y+62,15,Muted);
-    Text(P.Page==EPage::Pause?TEXT("稍作停留"):P.Page==EPage::Closing?TEXT("日落结算"):P.Page==EPage::Failure?TEXT("需要一次新的经营安排"):TEXT("海岛日志"),X+35,Y+132,25,Gold);
-    if(P.Page==EPage::Pause)
-    {
-        Button(X+36,Y+200,300,50,TEXT("继续岛屿日常"),TEXT("Page"),int(EPage::Play),0,true);
-        Button(X+36,Y+260,300,50,TEXT("新开一座海岛"),TEXT("Page"),int(EPage::Title));
-        Button(X+36,Y+320,300,50,TEXT("保存进度"),TEXT("Save"),0);
-        Button(X+36,Y+380,300,50,TEXT("载入进度"),TEXT("Page"),int(EPage::Saves));
-    }
-    else if(P.Page==EPage::Closing)
-    {
-        Text(FString::Printf(TEXT("新一天开始   ·   第 %d 天"),P.Game.S.Day),X+36,Y+175,19,Paper);
-        Text(P.Game.Notice,X+36,Y+220,16,Muted);
-        Button(X+36,Y+385,300,55,TEXT("回到村庄"),TEXT("Page"),int(EPage::Play),0,true);
-    }
-    else if(P.Page==EPage::Failure)
-    {
-        Text(TEXT("库存仍然保留。出售货物、停掉亏损设施、重组贷款，或开始新的经营。"),X+38,Y+190,16,Paper);
-        Button(X+36,Y+300,306,58,TEXT("调整预算继续"),TEXT("Page"),int(EPage::Finance),0,true);
-        Button(X+366,Y+300,306,58,TEXT("银行债务重组"),TEXT("Bank"),2);
-        Button(X+36,Y+376,306,58,TEXT("保存当前进度"),TEXT("Save"),0);
-        Button(X+366,Y+376,306,58,TEXT("重新开岛"),TEXT("Page"),int(EPage::Title));
-    }
-    else
-    {
-        Text(P.Game.Notice,X+36,Y+182,16,Paper);
-        Button(X+36,Y+365,300,58,TEXT("返回继续"),TEXT("Page"),int(EPage::Play),0,true);
-        Button(X+366,Y+365,300,58,TEXT("返回主菜单"),TEXT("Return"));
-    }
-    Button(X+36,Y+445,160,38,TEXT("返回"),TEXT("Page"),int(EPage::Play));
-    Text(TEXT("WASD 移动   ·   右键前往   ·   T 推进   ·   Escape 返回"),X+35,Y+493,13,Muted);
+    Round(X,Y+1.5,Width,23,6,LightMode?Muted:0x0c272e,.8);
+    Round(X,Y,Width,22,6,LightMode?0xfff9e5:0x395e5e);
+    Txt(Key,X+Width*.5,Y+11,15,LightMode?Ink:Paper,1,Width-4,1,true);
 }
-void AHarborHUD::TitleScreen()
+void AHarborHUD::Tabs(double X,double Y,double Width,const TArray<FString>& Labels)
 {
-    AIslandCaptain& P=*OwnerPawn;
-    Panel(0,0,W,H,FLinearColor(.05,.11,.14,.28));
-    Panel(31,30,260,46,FLinearColor(.08,.17,.19,.83));
-    Text(TEXT("     TIDE   /   ISLAND"),50,43,15,Paper);
-    Panel(W-299,26,270,58,FLinearColor(.08,.17,.19,.82));
-    Text(TEXT("独立游戏项目   ·   第 01 章"),W-280,43,13,Paper);
-    float X=45,Y=H*.24;
-    Text(TEXT("潮汐岛"),X,Y,58,Paper,true);
-    Text(TEXT("海水每天涨落，岛屿每天都在改变。"),X+4,Y+80,22,Paper);
-    Text(TEXT("种下第一片麦田，听见岛上生活慢慢苏醒。"),X+5,Y+119,17,FLinearColor(.80,.85,.79));
-    Button(X,Y+196,270,57,TEXT("开始新生活     →"),TEXT("Page"),int(EPage::NewGame),0,true);
-    Button(X,Y+265,270,46,TEXT("继续上一次经营"),TEXT("Load"),0);
-    Button(X,Y+323,132,42,TEXT("保存档案"),TEXT("Page"),int(EPage::Saves));
-    Button(X+140,Y+323,130,42,TEXT("设置"),TEXT("Page"),int(EPage::Settings));
-    Text(TEXT("慢慢发展  ·  尊重自然  ·  邻里相互照看"),X+3,Y+405,15,Paper);
-    Text(TEXT("TIDE ISLAND     /     PC SINGLE PLAYER"),X+3,Y+H*.53,11,FLinearColor(.67,.76,.72));
+    int n=Labels.Num();
+    double BW=(Width+8)/n;
+    for(int i=0;i<n;i++)Button(X+i*BW,Y,BW-8,43,Labels[i],TEXT("Tab"),i,0,i==Captain->Tab?Primary:OnLight);
 }
-void AHarborHUD::NewGameScreen()
+void AHarborHUD::Stepper(double X,double Y,double Width,const FString& Label,FName Id,int A,int B)
 {
-    AIslandCaptain& P=*OwnerPawn;
-    Panel(0,0,W,H,FLinearColor(.05,.11,.14,.43));float X=W*.5-350,Y=H*.5-278;
-    Panel(X,Y,700,556,Ink);
-    Text(TEXT("新的海岛生活"),X+30,Y+25,29,Paper);Text(TEXT("选择经营节奏与最初的随身物品。"),X+32,Y+72,16,Muted);
-    Text(TEXT("经营难度"),X+32,Y+125,16,Gold);
-    Button(X+32,Y+165,198,70,TEXT("宽裕   /   轻松"),TEXT("Difficulty"),0,P.Difficulty==0,P.Difficulty==0);
-    Button(X+251,Y+165,198,70,TEXT("平衡   /   标准"),TEXT("Difficulty"),1,P.Difficulty==1,P.Difficulty==1);
-    Button(X+470,Y+165,198,70,TEXT("紧凑   /   挑战"),TEXT("Difficulty"),2,P.Difficulty==2,P.Difficulty==2);
-    Text(TEXT("初始经历"),X+32,Y+265,16,Gold);
-    Button(X+32,Y+303,198,72,TEXT("新晋农场主"),TEXT("Heritage"),0,P.Heritage==0);
-    Button(X+251,Y+303,198,72,TEXT("岛边钓手"),TEXT("Heritage"),1,P.Heritage==1);
-    Button(X+470,Y+303,198,72,TEXT("木作匠人"),TEXT("Heritage"),2,P.Heritage==2);
-    Text(P.Heritage==0?TEXT("一把锄头和季节作物种子。"):P.Heritage==1?TEXT("一支海竹竿，多一些鱼饵。"):TEXT("更多木料，仓库可以早点升级。"),X+34,Y+396,14,Muted);
-    Button(X+32,Y+453,230,62,TEXT("返回"),TEXT("Page"),int(EPage::Title));
-    Button(X+438,Y+453,230,62,TEXT("抵达潮汐岛  →"),TEXT("DayStart"),0,0,true);
+    Button(X,Y,38,36,TEXT("−"),Id,A,-B,Neutral);
+    Txt(Label,X+Width*.5,Y+18,19,Ink,1,Width-84,1,true);
+    Button(X+Width-38,Y,38,36,TEXT("+"),Id,A,B,Neutral);
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+void AHarborHUD::Paging(double X,double Y,double Width,int Total,int Per)
+{
+    auto& P=*Captain;
+    int Count=FMath::Max(1,FMath::DivideAndRoundUp(Total,Per));
+    P.Scroll=FMath::Clamp(P.Scroll,0,Count-1);
+    if(Count<2)return;
+    Button(X,Y,89,38,TEXT("上一页"),TEXT("Scroll"),-1,0,Neutral,-1,P.Scroll>0);
+    Txt(Ratio(P.Scroll+1,Count),X+Width*.5,Y+20,18,Muted,1);
+    Button(X+Width-89,Y,89,38,TEXT("下一页"),TEXT("Scroll"),1,0,Neutral,-1,P.Scroll<Count-1);
+}
+void AHarborHUD::Frame(double& X,double& Y,double Width,double Height,const FString& Title,int IconId,const FString& Meta,bool Close)
+{
+    X=FMath::RoundToDouble((W-Width)*.5);
+    Y=FMath::RoundToDouble((H-Height)*.5);
+    Box(X,Y,Width,Height,27,Paper);
+    Round(X+6,Y+6,Width-12,Height-12,22,Fresh,.42);
+    Mask(8,X+18,Y+18,Width-36,Height-36,0x9b6336,.038);
+    Icon(IconId,X+56,Y+49,58.,1,-4);
+    Txt(Title,X+98,Y+49,34,Ink,0,Width-215,1,true);
+    if(!Meta.IsEmpty())Txt(Meta,X+Width-(Close?96:35),Y+50,19,Muted,2,Width*.55);
+    if(Close)Button(X+Width-70,Y+26,43,43,TEXT("×"),TEXT("Back"),0,0,OnLight,-1,true,TEXT("返回   Esc"));
+    Rect(X+33,Y+91,Width-66,1.4,Rule);
+}
