@@ -3,6 +3,8 @@ namespace Tide
 {
 void FSim::Development(FTILand& L)
 {
+    const bool HouseholdsMoved=SettleHouseholds(L);
+    if(HouseholdsMoved){Assign(L);Schedule(L);}
     int Noise=L.Total(Cannery)*3+L.Total(Workshop)*2;
     L.Waste=FMath::Clamp(L.Waste+L.People.Num()/6+L.Visitors/2+Noise-4-L.Total(Recycle)*14-(L.Policy==Green?6:0),0,100);
     L.Clean=FMath::Clamp(98-L.Waste+L.Total(Grove)*4+L.Total(Park)-Noise,0,100);
@@ -10,7 +12,7 @@ void FSim::Development(FTILand& L)
     if(L.Happy()>58&&L.Clean>39&&L.Thirst<10&&L.People.Num()<240&&S.Day>=L.NextMigrant)
     {
         int Count=FMath::Clamp(1+L.Jobs()/16,1,4);
-        for(auto& B:L.Places)if(IsHome(B.Kind)&&Count>0&&B.Capacity()>L.Occupants(B.Id))
+        for(auto& B:L.Places)if(IsHome(B.Kind)&&!B.Owner&&Count>0&&B.Capacity()>L.Occupants(B.Id)+L.FamilyReservations(B.Id))
         {
             AddImmigrant(L,B.Id);
             Log(L.People.Last().Name+TEXT("搬到了")+Isle[L.Id]+TEXT("，清晨开始找工作。"),true);

@@ -4,6 +4,32 @@ void AHarborHUD::SystemScreen()
 {
     auto& P=*Captain;auto& G=P.Game;auto& S=G.S;
     double X,Y;
+    if(P.Page==EPage::StoryReward)
+    {
+        const auto* Resident=G.Here().Person(P.Focus);
+        const auto* Story=Resident&&Resident->StoryStage>0?Tide::PersonalStoryDefinition((Resident->StoryArc+1)*100+Resident->StoryStage):nullptr;
+        Frame(X,Y,960,625,TEXT("心事有了回音"),Mail,Tide::DateText(S.Day),false);
+        Round(X+34,Y+116,219,390,20,Deep);
+        Dot(X+144,Y+221,82,0x3e7972);
+        if(Resident)Face(Tide::PortraitIndex(*Resident),X+144,Y+222,174);
+        Txt(Resident?Resident->Name:TEXT("岛上的邻居"),X+144,Y+341,27,Wheat,1,185,1,true);
+        Txt(TEXT("又多了一段共同的回忆"),X+144,Y+386,17,Paper,1,193);
+        Txt(Resident?Ratio(Resident->StoryStage,3)+TEXT(" 段心事已完成"):FString(),X+144,Y+457,18,Mint,1,190);
+        Txt(Story?Story->Title:TEXT("谢谢你，愿意听我说"),X+286,Y+143,29,Sea,0,605,1,true);
+        Rect(X+285,Y+179,639,1.4,Rule);
+        Lines(Story?FString(Story->Thanks):FString(TEXT("平常的一天，也有值得记住的小事。")),X+286,Y+220,22,612,Ink,1.65,6);
+        Round(X+285,Y+420,640,85,17,Soft);
+        if(Story)
+        {
+            Good(Story->RewardItem,X+328,Y+462,57);
+            Txt(FString(Tide::Goods[Story->RewardItem].Label)+TEXT(" ×")+N(Story->RewardQuantity),X+370,Y+447,22,Ink,0,252,1,true);
+            Txt(TEXT("已放进随身背包"),X+370,Y+479,16,Muted,0,252);
+            Txt(Money(Story->Cash)+TEXT("   ·   声望 +1"),X+899,Y+462,22,Amber,2,268,1,true);
+        }
+        Txt(TEXT("每天的问候与送礼，照常继续。"),X+35,Y+559,18,Muted,0,510);
+        Button(X+627,Y+538,298,55,TEXT("再聊一会儿"),TEXT("Back"),0,0,Primary,Friends);
+        return;
+    }
     if(P.Page==EPage::Pause)
     {
         Frame(X,Y,508,592,TEXT("靠岸休息"),Helm);
@@ -91,9 +117,9 @@ void AHarborHUD::SystemScreen()
             {Crate,TEXT("把原料送到工坊"),TEXT("农场 9 点发麦子，磨坊 12 点磨粉，面包房 15 点烘焙。货车实际到达后才能使用货物。")},
             {Purse,TEXT("账上留点周转金"),TEXT("K 查看收支与政策。日结要发工资、交维护费和利息。连续赤字会停业，每局可申请一次债务重组。")},
             {Cottage,TEXT("让邻居自主投资"),TEXT("在路边划定用途，有存款的居民可自费创业。住宅旁多种花，把工坊和回收站放得远些。")},
-            {Boat,TEXT("远航与分工"),TEXT("在主岛岸边建造渡轮站后按 Y，开通青柑屿与白礁岛。外岛也会继续经营，日结时汇入同一账户。")},
+            {Boat,TEXT("远航与分工"),TEXT("在主岛岸边建造渡轮站后按 Y，开通青柑屿与白礁岛。单程 30 分钟，外岛会继续经营并合并日结。")},
             {Basket,TEXT("预约每日货轮"),TEXT("将商品存入起运岛仓。9 点自动发船，仓库可设置保留量。没有灯塔时，大风会使航运暂停。")},
-            {Sun,TEXT("水、电与环境"),TEXT("夏天游客增加，注意水塔供水与回收能力。按 K 查资源余量。风暴来临前，考虑加固房屋。")},
+            {Sun,TEXT("水、电与环境"),TEXT("夏天游客增加，注意水井供水与回收能力。按 K 查资源余量。风暴来临前，考虑加固房屋。")},
             {Book,TEXT("写下几代人的生活"),TEXT("每季 14 天。岛民会求职、买房、组成家庭、退休。按 J 查年鉴与勋章，完成八章后还能继续建设。")}
         };
         for(int i=0;i<4;i++)
@@ -180,4 +206,3 @@ void AHarborHUD::SystemScreen()
     Frame(X,Y,560,260,TEXT("岛屿手记"),Book);
     Button(X+80,Y+144,400,49,TEXT("返回岛屿"),TEXT("Back"),0,0,Primary);
 }
-

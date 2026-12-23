@@ -8,6 +8,7 @@ struct FMap
     static constexpr int Side=64, Size=Side*Side;
     TArray<uint8> Links, Solid, Cost, Land;
     TArray<int32> Distance;
+    TArray<int32> Components;
     static int Id(FIntPoint P){return (P.X+32)*Side+P.Y+32;}
     static bool Inside(FIntPoint P){return P.X>=-31&&P.X<31&&P.Y>=-31&&P.Y<31;}
     static FIntPoint Coords(int N){return {N/Side-32,N%Side-32};}
@@ -32,6 +33,24 @@ struct FMedal
 };
 extern const FMedal Badges[];
 extern const int BadgeCount;
+enum class ECommissionState : uint8 {Active,Ready,Claimed,Expired};
+ECommissionState CommissionState(const FTICommission& Commission,int Day);
+FString CommissionTitle(const FTICommission& Commission);
+FString CommissionDetail(const FTICommission& Commission);
+FString CommissionStatusText(const FTICommission& Commission,int Day);
+struct FPersonalStoryDefinition
+{
+    int Id,Arc,Stage,Affinity;
+    int Item,Quantity,Facility;
+    int RewardItem,RewardQuantity,Cash;
+    const TCHAR* Title;
+    const TCHAR* Request;
+    const TCHAR* Thanks;
+};
+const FPersonalStoryDefinition* PersonalStoryFor(const FTIPerson& Person);
+const FPersonalStoryDefinition* PersonalStoryDefinition(int Id);
+FString StoryTitle(const FTIPerson& Person);
+FString StoryText(const FTIPerson& Person);
 struct FSim
 {
     FTISession S;
@@ -43,6 +62,9 @@ struct FSim
     FString Notice;
     bool GoodNews=false;
     bool NewDay=false, Finale=false, NewEvent=false;
+    bool FishingPending=false;
+    int FishingIsland=-1;
+    FIntPoint FishingCell=FIntPoint::ZeroValue;
     FTILand& Here(){return S.Lands[S.Local];}
     const FTILand& Here()const{return S.Lands[S.Local];}
     FMap& Map(){return Maps[S.Local];}
@@ -95,13 +117,23 @@ struct FSim
     bool Catch(FIntPoint P,int Rating);
     bool Cook(int Index);
     bool Chat(FTIPerson& R,bool Gift=false);
+    void RefreshPersonalStories();
+    FString StoryRequirement(const FTIPerson& Person)const;
+    bool CanCompletePersonalStory(int PersonId)const;
+    bool CompletePersonalStory(int PersonId);
     FString Tips()const;
     int Objective()const;
     int MedalProgress(int Index)const;
     bool ChapterReward();
     void CheckBadges();
     bool Respond(int Choice);
+    void RefreshCommissions();
+    bool ClaimCommission(int Id);
+    void CommissionProgress(ETICommissionKind Kind,int Island,int Quantity,int Item=-1);
+    void SettleCommissions();
     void AddImmigrant(FTILand& L,int Home,int Age=-1,int Parent=0);
+    bool MoveHousehold(FTILand& Land,int PersonId,int HouseId);
+    bool SettleHouseholds(FTILand& Land);
     void Emigrate(FTILand& L,int Id,bool Died);
     void Assign(FTILand& L);
     void Utilities(FTILand& L);

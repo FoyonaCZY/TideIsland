@@ -9,9 +9,10 @@ namespace Tide
 constexpr double Unit = 500.;
 constexpr int DayStart = 6*60;
 constexpr int Dusk = 22*60;
+constexpr int TripMinutes = 30;
 constexpr int Islands = 3;
 constexpr int SeasonDays = 14;
-constexpr int Version = 4;
+constexpr int Version = 6;
 enum Item : int32 {
     Grain, Carrot, Tomato, Cotton, Pumpkin, Melon, Fish, Crab, Shell, Timber, Rock, Berry, Milk, Egg,
     Flour, Bread, Juice, Cheese, Cloth, Chair, Stew, Pie, Sandwich, Preserve, Pearl, Honey,
@@ -147,6 +148,9 @@ struct FTIPerson
     UPROPERTY() int32 Travel=0;
     UPROPERTY() int32 Shifts=0;
     UPROPERTY() int32 Business=0;
+    UPROPERTY() int32 StoryArc=-1;
+    UPROPERTY() int32 StoryStage=0;
+    UPROPERTY() int32 ActiveStoryId=0;
     UPROPERTY() bool Owner=false;
     UPROPERTY() FVector2D Position=FVector2D::ZeroVector;
     UPROPERTY() int32 Destination=0;
@@ -184,6 +188,37 @@ struct FTICargo
     UPROPERTY() int32 MaxTicks=0;
     UPROPERTY() int32 Depot=0;
     UPROPERTY() TArray<FIntPoint> Path;
+};
+UENUM()
+enum class ETICommissionKind : uint8
+{
+    OperatingProfit,
+    Ecology,
+    SeaLogistics,
+    FactoryDelivery,
+    SeasonalHarvest,
+    Hospitality,
+    Friendships,
+    Community,
+    Count UMETA(Hidden)
+};
+USTRUCT()
+struct FTICommission
+{
+    GENERATED_BODY()
+    UPROPERTY() int32 Id=0;
+    UPROPERTY() ETICommissionKind Kind=ETICommissionKind::OperatingProfit;
+    UPROPERTY() int32 Island=-1;
+    UPROPERTY() int32 Item=-1;
+    UPROPERTY() int32 StartDay=1;
+    UPROPERTY() int32 DueDay=7;
+    UPROPERTY() int32 Target=1;
+    UPROPERTY() int32 Progress=0;
+    UPROPERTY() int32 Threshold=0;
+    UPROPERTY() int32 Reward=150;
+    UPROPERTY() int32 Fame=2;
+    UPROPERTY() int32 ClaimedDay=0;
+    UPROPERTY() int32 LastDay=0;
 };
 USTRUCT()
 struct FTILand
@@ -243,6 +278,8 @@ struct FTILand
     int Value(FIntPoint P) const;
     int Nearest(int Kind,FIntPoint P) const;
     int Occupants(int House) const;
+    int FamilyReservations(int House=0) const;
+    int ImmigrantVacancy() const;
     int Zone(FIntPoint P) const;
 };
 USTRUCT()
@@ -257,6 +294,7 @@ struct FTIDay
     UPROPERTY() int32 Reputation=0;
     UPROPERTY() int32 Population=0;
     int Net() const;
+    int OperatingNet() const;
 };
 USTRUCT()
 struct FTISession
@@ -319,6 +357,9 @@ struct FTISession
     UPROPERTY() int32 LastBonus=0;
     UPROPERTY() int32 WeatherSeed=0;
     UPROPERTY() int32 Credit=0;
+    UPROPERTY() int32 CommissionCycle=0;
+    UPROPERTY() int32 CommissionRefreshDay=0;
+    UPROPERTY() int32 TotalCommissions=0;
     UPROPERTY() double Camera=26.;
     UPROPERTY() double Zoom=5350.;
     UPROPERTY() FVector2D Player=FVector2D(0.,0.);
@@ -329,6 +370,7 @@ struct FTISession
     UPROPERTY() TArray<FTILand> Lands;
     UPROPERTY() TArray<FTICargo> Cargo;
     UPROPERTY() TArray<FTIOrder> Orders;
+    UPROPERTY() TArray<FTICommission> Commissions;
     UPROPERTY() TArray<FTIDay> History;
     UPROPERTY() TArray<FString> Letters;
     UPROPERTY() TArray<FString> Chronicle;

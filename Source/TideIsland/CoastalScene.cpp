@@ -3,6 +3,9 @@
 #include "IslandClay.h"
 #include "TideIsland.h"
 #include "Engine/DirectionalLight.h"
+#include "Engine/SkyLight.h"
+#include "Engine/TextureCube.h"
+#include "Components/SkyLightComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -14,6 +17,8 @@ using namespace Tide::Clay;
 ACoastalScene::ACoastalScene()
 {
     PrimaryActorTick.bCanEverTick=false;
+    static ConstructorHelpers::FObjectFinder<UTextureCube> SkyCube(TEXT("/Engine/MapTemplates/Sky/DaylightAmbientCubemap.DaylightAmbientCubemap"));
+    SkyTexture=SkyCube.Object;
     RootComponent=CreateDefaultSubobject<USceneComponent>(TEXT("Shore"));
     auto Layer=[this](const TCHAR* Name)
     {
@@ -25,6 +30,7 @@ ACoastalScene::ACoastalScene()
         return Part;
     };
     GroundLayer=Layer(TEXT("Grassland"));OceanLayer=Layer(TEXT("Ocean"));WildLayer=Layer(TEXT("Wild"));
+    MeadowLayer=Layer(TEXT("Meadow"));
     PeopleLayer=Layer(TEXT("Neighbors"));MotionLayer=Layer(TEXT("Boats"));LightsLayer=Layer(TEXT("Lanterns"));
     CursorLayer=Layer(TEXT("Cursor"));GridLayer=Layer(TEXT("Parcels"));PlayerLayer=Layer(TEXT("Captain"));
     WeatherLayer=Layer(TEXT("Weather"));CloudLayer=Layer(TEXT("Clouds"));GlassLayer=Layer(TEXT("Ghost"));
@@ -51,6 +57,15 @@ void ACoastalScene::BeginPlay()
     Sea=Material(TEXT("/Game/Materials/M_Lagoon.M_Lagoon"));
     Glow=Material(TEXT("/Game/Materials/M_Lantern.M_Lantern"));
     Glass=Material(TEXT("/Game/Materials/M_Silhouette.M_Silhouette"));
+    CloudMaterial=Material(TEXT("/Game/Materials/M_Cloud.M_Cloud"));
+    AmbientSky=GetWorld()->SpawnActor<ASkyLight>();
+    auto* Ambient=AmbientSky->GetLightComponent();
+    Ambient->SetMobility(EComponentMobility::Movable);
+    Ambient->SourceType=SLS_SpecifiedCubemap;
+    Ambient->SetCubemap(SkyTexture);
+    Ambient->SetIntensity(.48f);
+    Ambient->bLowerHemisphereIsBlack=true;
+    Ambient->SetLowerHemisphereColor(FLinearColor(.15f,.18f,.15f));
     Base->SetVectorParameterValue(TEXT("Tint"),FLinearColor::White);
     Glass->SetScalarParameterValue(TEXT("Opacity"),.39f);
     Sun=GetWorld()->SpawnActor<ADirectionalLight>(V::ZeroVector,FRotator(-44,-19,0));
@@ -62,7 +77,9 @@ void ACoastalScene::BeginPlay()
         Direction->SetCastShadows(Light==Sun);
         Direction->SetDynamicShadowDistanceMovableLight(23000);
         Direction->SetDynamicShadowCascades(3);
-        Direction->SetLightSourceAngle(2.6);
+        Direction->SetLightSourceAngle(4.2);
+        Direction->ShadowSharpen=.18f;
+        Direction->ContactShadowLength=.09f;
         Direction->ForwardShadingPriority = Light==Sun ? 1 : 0;
     }
     for(int i=0;i<15;i++)
@@ -90,11 +107,16 @@ void ACoastalScene::Light(const Tide::FSim& Sim,float Dt,bool Menu)
     double Sunset=FMath::Exp(-FMath::Square((h-18.15)/1.38))*.91;
     Sun->SetActorRotation(FRotator(-27.-32.*DayFactor,-45.+(h-6)*9.5,0));
     auto* KeyLight=Sun->GetLightComponent();
-    KeyLight->SetIntensity(float(.29+p*3.15));
+    KeyLight->SetIntensity(float(.13+p*3.6));
     KeyLight->SetLightColor(FLinearColor::LerpUsingHSV(RGB(0xbfcfff),RGB(0xffefd3),DayFactor)*(1.-Sunset)+RGB(0xffb06b)*Sunset);
-    Fill->GetLightComponent()->SetIntensity(float(.45+.32*W));
+    Fill->GetLightComponent()->SetIntensity(float(.11+.17*W));
     Fill->GetLightComponent()->SetLightColor(FLinearColor(.56f,.75f,1.f));
-    Base->SetScalarParameterValue(TEXT("Ambient"),float(.135+DayFactor*.28));
+    Base->SetScalarParameterValue(TEXT("Ambient"),float(.022+DayFactor*.057));
+    Base->SetScalarParameterValue(TEXT("Wind"),float(S.Weather==Gale?2.6:S.Weather==Showers?1.4:.7));
+    AmbientSky->GetLightComponent()->SetIntensity(float(.11+.36*DayFactor*W));
+    AmbientSky->GetLightComponent()->SetLightColor(FLinearColor::LerpUsingHSV(RGB(0x90acdb),RGB(0xfff2d7),DayFactor));
+    CloudMaterial->SetScalarParameterValue(TEXT("Ambient"),float(.26+DayFactor*.74));
+    CloudMaterial->SetScalarParameterValue(TEXT("Opacity"),float(Menu?.14:S.Weather==Gale?.38:S.Weather==Showers?.29:.17));
     Sea->SetScalarParameterValue(TEXT("Sun"),float(.18+DayFactor*(.56+.30*W)));
     Sea->SetScalarParameterValue(TEXT("SunGlow"),float(.18+DayFactor*.88));
     Glow->SetScalarParameterValue(TEXT("Ambient"),float(2.4-DayFactor*1.25));
@@ -120,9 +142,9 @@ void ACoastalScene::RebuildIsland(const Tide::FSim& Sim)
 {
     Island=Sim.S.Local;Season=Sim.S.Season();Day=-1;Revision=-1;LastMinute=-1;
     SceneRevision=Sim.SceneRevision;LastPlan=-8;LastState=0;Keys.Reset();
-    RenderPos.Reset();RenderYaw.Reset();
-    Batch GroundMesh,Ocean,Scenery;
-    GroundMesh.SeasonId=Scenery.SeasonId=Season;
+    RenderPos.Reset();RenderYaw.Reset();RenderGait.Reset();DecorationKey=MAX_uint32;
+    Batch GroundMesh,Ocean;
+    GroundMesh.SeasonId=Season;
     GroundMesh.Reserve(178000); Ocean.Reserve(85000);
     const C Greens[]={0x91bf5e,0x7fb953,0xb9b457,0x9aa592};
     C Turf=Island==1?Mix(Greens[Season],0xcbbc52,.28):Island==2?Mix(Greens[Season],0x4ca393,.27):Greens[Season];
@@ -147,7 +169,9 @@ void ACoastalScene::RebuildIsland(const Tide::FSim& Sim)
         C K;
         double D;
         auto W=VertexData(Q,K,D);
-        int i=GroundMesh.Vertex(W,V::UpVector,K);
+        const P Ex(.025,0),Ey(0,.025);
+        const V Nx=WorldAt(Island,Q+Ex)-WorldAt(Island,Q-Ex),Ny=WorldAt(Island,Q+Ey)-WorldAt(Island,Q-Ey);
+        int i=GroundMesh.Vertex(W,V::CrossProduct(Nx,Ny).GetSafeNormal(),K);
         double WaterNoise=FMath::PerlinNoise2D(Q*.36)*.5;
         C Aqua=Mix(0x83e0cf,0x1bb2b6,FMath::SmoothStep(0.,2.65,D+WaterNoise*.45));
         Aqua=Mix(Aqua,0x187c9f,FMath::SmoothStep(1.4,6.8,D+WaterNoise*.8));
@@ -178,60 +202,20 @@ void ACoastalScene::RebuildIsland(const Tide::FSim& Sim)
     Deep(-bound,-bound,x0,bound);Deep(x1,-bound,bound,bound);
     Deep(x0,-bound,x1,y0);Deep(x0,y1,x1,bound);
     GroundMesh.Bake(GroundLayer,Base,0,false);Ocean.Bake(OceanLayer,Sea,0,false);
-    Batch Foam;Foam.Set(FVector::ZeroVector);Foam.SeasonId=Season;Foam.Reserve(2400);
-    for(int I=0;I<36;I++)
+    Batch Clouds;Clouds.Set(V::ZeroVector);Clouds.Reserve(13000);
+    const P Positions[]={{-10,-18},{24,-21},{29,13},{-13,18},{8,25}};
+    for(int I=0;I<UE_ARRAY_COUNT(Positions);I++)
     {
-        double A=2*PI*I/36.;P Shore=FVector2D(8.0+13.0*FMath::Cos(A),16.5*FMath::Sin(A));
-        if(Coast(Island,Shore)<.25)continue;
-        Foam.Ring(WorldAt(Island,Shore,2),90.+14.*FMath::Sin(I*1.7),15,0xf4f0d3,8,A,A+1.55);
-    }
-    Foam.Bake(WeatherLayer,Base,0,false);
-    Batch Clouds;Clouds.Set(FVector::ZeroVector);Clouds.Reserve(1600);
-    for(int I=0;I<9;I++)
-    {
-        double A=2*PI*I/9.;P TilePos(6+FMath::Cos(A)*(15+I%3),FMath::Sin(A)*(14+I%4));
-        V Cloud=WorldAt(Island,TilePos,1480.+I%3*90.);
-        Clouds.Oval(Cloud,V(720.+I%3*90,340.+I%2*80,95.+I%3*35),0xf7fbf3,10,4,.18);
-        Clouds.Oval(Cloud+V(370,-90,40),V(430,250,75),0xf7fbf3,9,3,.17);
-    }
-    Clouds.Bake(CloudLayer,Glass,0,false);
-    // Vegetation and driftwood are embedded on the permanent terrain layer.
-    FRandomStream R(9357+Island*17);
-    Scenery.Set(V::ZeroVector);
-    for(int i=0;i<9500;i++)
-    {
-        P Q(R.FRandRange(-10.f,26.f),R.FRandRange(-21.f,21.f));
-        double D=Coast(Island,Q);
-        if(D<.24)continue;
-        P Dxy=Q-Pt(Cell(Q));
-        if(FMath::Max(FMath::Abs(Dxy.X),FMath::Abs(Dxy.Y))<.414)continue;
-        V At=WorldAt(Island,Q,1.5);
-        if(D<1.34)
+        const V At=WorldAt(Island,Positions[I],2700.+I%2*230.);
+        const double Scale=.72+.17*(I%3);
+        for(int J=0;J<7;J++)
         {
-            if(i%3==0)Scenery.Oval(At,{15.,10.,5.},i%2?0xffedc7:0xd6a67f,5,2);
-            else if(i%5==0)Scenery.Stone(At,.31,i%9);
-        }
-        else if(i%16==0&&Season!=3)
-            Scenery.Flowers(At,R.FRandRange(.37f,.73f),i%3==0?0xffc453:i%3==1?0xf4eada:0xe68867,i%5);
-        else if(i%3==0&&Season!=3)Scenery.Grass(At,.63,i%7);
-        else
-        {
-            const C K=Shade(Turf,.89+R.FRand()*.23);
-            Scenery.Tri(At+V(-12,10,0),At+V(6,-21,0),At+V(10,8,0),K);
+            const double A=J*2.39996;
+            const V Offset(FMath::Cos(A)*(J?350.:0.),FMath::Sin(A)*225.,J%3*63.);
+            Clouds.Oval(At+Offset*Scale,V(450.+J%3*58.,307.+J%2*75.,170.+J%3*39.)*Scale,J%2?0xe9eeea:0xf8f5e8,16,9,.035);
         }
     }
-    for(int i=0;i<18;i++)
-    {
-        double a=2*PI*i/18;
-        V At=Rad(a,R.FRandRange(16400.f,22300.f),-74)+V(3000,0,0);
-        Scenery.Set(At,i*37.);
-        Scenery.Oval({0,0,-91},{1120,865,225},0xf1d6a5,13,5,.46);
-        Scenery.Oval({0,0,13},{880,655,214},Island==1?0x9ead68:0x65a979,12,4,.24);
-        Scenery.Stone({206,63,135},6.2,i);
-        Scenery.TreeModel({-227,172,169},.93,5,3);
-        Scenery.TreeModel({-313,-86,151},1.38,1,4);
-    }
-    Scenery.Bake(GroundLayer,Base,1,true);
+    Clouds.Bake(CloudLayer,CloudMaterial,0,false);
     LastLow=Sim.Low();
     CursorLayer->ClearAllMeshSections();GlassLayer->ClearAllMeshSections();GridLayer->ClearAllMeshSections();
     GridOn=false;
@@ -246,6 +230,7 @@ void ACoastalScene::ResizeTown(int Count)
 void ACoastalScene::RefreshTown(const Tide::FSim& Sim)
 {
     auto& L=Sim.Here();
+    RefreshMeadow(Sim);
     int n=L.Places.Num();ResizeTown(n);
     for(int i=0;i<n;i++)
     {
@@ -295,7 +280,3 @@ void ACoastalScene::NudgeOcclusion(AIslandCaptain& Cpt)
         Houses[i]->SetMaterial(0,Hidden?Glass.Get():Base.Get());
     }
 }
-
-
-
-

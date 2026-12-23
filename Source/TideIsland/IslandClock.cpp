@@ -19,9 +19,30 @@ const FMedal Badges[]={
 };
 const int BadgeCount=UE_ARRAY_COUNT(Badges);
 
+static bool UpgradeSession(FTISession& State)
+{
+    if(State.Version==4)
+    {
+        State.Commissions.Reset();State.CommissionCycle=0;
+        State.CommissionRefreshDay=0;State.TotalCommissions=0;
+        State.Version=5;
+    }
+    if(State.Version==5)
+    {
+        for(auto& Land:State.Lands)for(auto& Person:Land.People)
+        {
+            Person.StoryArc=-1;Person.StoryStage=0;Person.ActiveStoryId=0;
+            if(Land.Id==0)for(int Arc=0;Arc<6;++Arc)if(Person.Name==Names[Arc]){Person.StoryArc=Arc;break;}
+        }
+        State.Version=Version;
+    }
+    return State.Version==Version;
+}
+
 void FSim::StartGame(int Difficulty,int Seed,int Background)
 {
     S=FTISession();
+    FishingPending=false;FishingIsland=-1;
     S.Difficulty=FMath::Clamp(Difficulty,0,2);
     S.Background=FMath::Clamp(Background,0,2);
     S.Seed=Seed;
@@ -55,22 +76,35 @@ bool FSim::Valid(const FTISession& V)
     if(V.Pack.Num()!=CountItems||V.Discoveries.Num()!=CountItems||V.Medals.Num()!=BadgeCount||V.Outcome.Num()!=12||V.Today.Flow.Num()!=CountLedger)return false;
     if(V.Event<-1||V.Event>=EventCount||V.Chapter<0||V.Chapter>StoryCount||V.SelectedSeed<0||V.SelectedSeed>=6||V.Player.ContainsNaN()||V.Next<1||V.Level<1||V.Level>20)return false;
     if(!FMap::Inside(Cell(V.Player))||V.Debt<0||V.Debt>10000000||FMath::Abs(double(V.Wallet))>1.e9||V.History.Num()>32||!FMath::IsFinite(V.Zoom)||!FMath::IsFinite(V.Camera))return false;
+    if(V.Fame<0||V.Fame>100||V.Energy<0||V.Energy>V.Vigour()||V.XP<0||V.XP>999999||V.Grace<0||V.Grace>4||V.Restructure<0||V.Restructure>1||V.Insolvent<0||V.Insolvent>1)return false;
+    for(int Tool:{V.Rod,V.Hoe,V.Boots,V.Lot,V.Equipment,V.Machine})if(Tool<0||Tool>3)return false;
     for(auto x:V.Pack)if(x<0||x>10000000)return false;
-    for(auto& D:V.History)if(D.Flow.Num()!=CountLedger||D.Close-D.Open!=D.Net())return false;
-    if(V.Today.Open+V.Today.Net()!=V.Wallet)return false;
+    auto Balanced=[](const FTIDay& Day,int Close)
+    {
+        if(Day.Flow.Num()!=CountLedger)return false;
+        int64 Net=0;for(int Amount:Day.Flow)Net+=Amount;
+        return int64(Day.Open)+Net==Close;
+    };
+    for(auto& D:V.History)if(!Balanced(D,D.Close))return false;
+    if(!Balanced(V.Today,V.Wallet))return false;
     for(auto& O:V.Orders)if(O.Good<0||O.Good>=GrainSeed||O.Qty<1||O.Qty>1000)return false;
-    TSet<int> Ids;
+    if(V.Commissions.Num()>3||V.CommissionCycle<0||V.CommissionCycle>V.Day||V.CommissionRefreshDay<0||V.CommissionRefreshDay>V.Day+7||V.TotalCommissions<0||V.TotalCommissions>V.Day*3)return false;
+    if(!V.Commissions.IsEmpty()&&(!V.CommissionCycle||!V.CommissionRefreshDay))return false;
+    TSet<int> Ids,StoryArcs;
     for(int i=0;i<Islands;i++)
     {
         auto& L=V.Lands[i]; if(L.Id!=i)return false;
         if(!L.Owned)continue;
         if(L.Stocks.Num()!=CountItems||L.Pressure.Num()!=CountItems||L.Prices.Num()!=CountItems||L.Reserve.Num()!=CountItems)return false;
-        if(L.People.Num()>400||L.Places.Num()>FMap::Size||L.Nodes.Num()>FMap::Size||L.ShipItem<0||L.ShipItem>=GrainSeed||L.ShipTo>=Islands||L.AutoSell>=GrainSeed||L.Policy<0||L.Policy>3)return false;
+        if(L.People.Num()>400||L.Places.Num()>FMap::Size||L.Nodes.Num()>FMap::Size||L.ShipItem<0||L.ShipItem>=GrainSeed||L.ShipTo<-1||L.ShipTo>=Islands||L.ShipBatch<0||L.ShipBatch>120||L.AutoSell<-1||L.AutoSell>=GrainSeed||L.Policy<0||L.Policy>3)return false;
         for(auto n:L.Stocks)if(n<0||n>10000000)return false;
+        for(auto n:L.Reserve)if(n<0||n>10000000)return false;
+        for(auto n:L.Prices)if(n<1||n>10000)return false;
         TSet<FIntPoint> Occupied;
         for(auto& B:L.Places)
         {
             if(B.Kind<0||B.Kind>=CountKinds||!FMap::Inside(B.Cell)||B.Level<1||B.Level>3||B.Crop < -1||B.Crop>5||B.Style<0||B.Style>=CountStyles||B.Turn<0||B.Turn>3)return false;
+            if(B.Hours<0||B.Hours>1000000||B.Jobs<0||B.Jobs>10||B.TargetJobs<0||B.TargetJobs>9||B.Priority<0||B.Priority>2)return false;
             if(B.Id<=0||B.Id>=V.Next||Ids.Contains(B.Id)||Occupied.Contains(B.Cell))return false;
             Ids.Add(B.Id);Occupied.Add(B.Cell);
         }
@@ -80,22 +114,48 @@ bool FSim::Valid(const FTISession& V)
         {
             if(R.Name.IsEmpty()||R.Id<=0||R.Id>=V.Next||Ids.Contains(R.Id)||R.Trait<0||R.Trait>=6||R.Wish<0||R.Wish>=GrainSeed||R.Mode<0||R.Mode>Visiting||R.Position.ContainsNaN())return false;
             Ids.Add(R.Id);
-            if(!FMap::Inside(Cell(R.Position))||!L.ById(R.Home))return false;
+            if(!FMap::Inside(Cell(R.Position))||!L.ById(R.Home)||!IsHome(L.ById(R.Home)->Kind)||R.Balance<0||R.Mood<0||R.Mood>100||R.Hunger<0||R.Hunger>100||R.Skill<1||R.Skill>10)return false;
+            if(R.StoryArc<-1||R.StoryArc>=6||R.StoryStage<0||R.StoryStage>3||R.Affinity<0||R.Affinity>100)return false;
+            if(R.StoryArc<0){if(R.StoryStage||R.ActiveStoryId)return false;}
+            else
+            {
+                if(StoryArcs.Contains(R.StoryArc))return false;
+                StoryArcs.Add(R.StoryArc);
+                const auto* Story=PersonalStoryFor(R);
+                if(R.ActiveStoryId&&(!Story||R.ActiveStoryId!=Story->Id||R.Affinity<Story->Affinity))return false;
+            }
             for(auto P:R.Path)if(!FMap::Inside(P))return false;
         }
     }
     for(auto& C:V.Cargo)
-        if(!V.Lands.IsValidIndex(C.To)||!V.Lands.IsValidIndex(C.From)||!V.Lands[C.To].Owned||!V.Lands[C.From].Owned||C.Item<0||C.Item>=GrainSeed||C.Qty<=0||C.Tick<=0||C.MaxTicks<=0)return false;
+        if(!V.Lands.IsValidIndex(C.To)||!V.Lands.IsValidIndex(C.From)||!V.Lands[C.To].Owned||!V.Lands[C.From].Owned||C.Item<0||C.Item>=GrainSeed||C.Qty<=0||C.Tick<=0||C.MaxTicks<=0||C.Tick>C.MaxTicks)return false;
+    TSet<ETICommissionKind> Kinds;
+    for(const auto& C:V.Commissions)
+    {
+        if(uint8(C.Kind)>=uint8(ETICommissionKind::Count)||C.Id<=0||C.Id>=V.Next||Ids.Contains(C.Id)||Kinds.Contains(C.Kind))return false;
+        if(C.StartDay<1||C.StartDay>V.Day||C.DueDay!=C.StartDay+6||C.Target<1||C.Target>1000000||C.Progress<0||C.Progress>C.Target)return false;
+        if(C.Reward<1||C.Reward>750||C.Fame<0||C.Fame>3||C.Threshold<0||C.Threshold>10000000||C.LastDay<0||C.LastDay>V.Day||(C.LastDay&&C.LastDay<C.StartDay))return false;
+        if(C.ClaimedDay<0||C.ClaimedDay>V.Day||(C.ClaimedDay&&(C.ClaimedDay<C.StartDay||C.Progress<C.Target)))return false;
+        if(C.Kind==ETICommissionKind::OperatingProfit){if(C.Island!=-1)return false;}
+        else if(!V.Lands.IsValidIndex(C.Island)||!V.Lands[C.Island].Owned)return false;
+        if(C.Kind==ETICommissionKind::SeasonalHarvest){if(C.Item<0||C.Item>5)return false;}
+        else if(C.Item!=-1)return false;
+        Ids.Add(C.Id);Kinds.Add(C.Kind);
+    }
     return true;
 }
 bool FSim::Restore(const FTISession& State)
 {
-    if(!Valid(State))return Fail(TEXT("存档版本或内容异常，当前岛屿保持原样"));
-    S=State;
+    FTISession Upgraded=State;
+    if(!UpgradeSession(Upgraded)||!Valid(Upgraded))return Fail(TEXT("存档版本或内容异常，当前岛屿保持原样"));
+    S=MoveTemp(Upgraded);
+    FishingPending=false;FishingIsland=-1;
     for(auto& L:S.Lands)if(L.Owned)Rebuild(L,true);
     if(!Map().Stand(S.Player))S.Player=Pt(Map().Approach(Cell(S.Player),{0,0}));
     S.Zoom=FMath::Clamp(S.Zoom,2400.,15000.);
     NewDay=NewEvent=Finale=false;
+    RefreshCommissions();
+    RefreshPersonalStories();
     ++SceneRevision;
     Report(FString::Printf(TEXT("欢迎回来  ·  %s  ·  第 %d 天"),Isle[S.Local],S.Day));
     return true;
@@ -110,7 +170,7 @@ static bool ReadSession(const FString& Slot,FTISession& State,FString& Stamp)
     Bytes.SetNum(Bytes.Num()-4);
     if(Check!=FCrc::MemCrc32(Bytes.GetData(),Bytes.Num()))return false;
     auto* Obj=::Cast<UIslandSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
-    if(!Obj||!FSim::Valid(Obj->State))return false;
+    if(!Obj||!UpgradeSession(Obj->State)||!FSim::Valid(Obj->State))return false;
     State=Obj->State;Stamp=Obj->Stamp;return true;
 }
 bool FSim::Save(const FString& Slot)
@@ -182,6 +242,8 @@ void FSim::Sunset()
         CostsToday(L);Life(L);Development(L);PriceEffects(L);
     }
     if(S.Debt>0&&S.Grace==0)Change(Interest,-InterestDue());
+    for(auto& Land:S.Lands)if(Land.Owned)Utilities(Land);
+    SettleCommissions();
     if(S.Grace>0)--S.Grace;
     if(S.Resilience>0)--S.Resilience;
     S.Today.Close=S.Wallet;S.Today.Population=S.Population();S.Today.Reputation=S.Fame;
@@ -211,6 +273,8 @@ void FSim::NextMorning()
         Schedule(L);
     }
     RefreshOrders();
+    RefreshCommissions();
+    RefreshPersonalStories();
     if(S.Event<0&&S.Day-S.LastEvent>=2&&(Forecast(S.Day+1)==Gale||S.Day%3==0))
     {
         S.Event=Forecast(S.Day+1)==Gale?0:1+Roll(EventCount-1);

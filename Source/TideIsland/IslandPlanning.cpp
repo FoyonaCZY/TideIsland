@@ -35,14 +35,46 @@ void FMap::Rebuild(const FTILand& L, int Day, bool Fresh)
         int i=Queue[j];
         for(auto delta:Cardinal)
         {
-            int n=Id(Coords(i)+delta);
+            const FIntPoint Neighbour=Coords(i)+delta;
+            if(!Inside(Neighbour))continue;
+            int n=Id(Neighbour);
             if(!Links[n]&&Cost[n]<=9){Links[n]=1;Distance[n]=Distance[i]+1;Queue.Add(n);}
         }
+    }
+    Components.Init(-1,Size);
+    int Component=0;
+    for(int Start=0;Start<Size;++Start)
+    {
+        if(Components[Start]>=0||!Walk(Coords(Start)))continue;
+        Queue.Reset();Queue.Add(Start);Components[Start]=Component;
+        for(int Head=0;Head<Queue.Num();++Head)for(auto Delta:Cardinal)
+        {
+            const FIntPoint Neighbour=Coords(Queue[Head])+Delta;
+            if(!Walk(Neighbour))continue;
+            const int Index=Id(Neighbour);
+            if(Components[Index]>=0)continue;
+            Components[Index]=Component;Queue.Add(Index);
+        }
+        ++Component;
     }
 }
 FIntPoint FMap::Approach(FIntPoint Target,FIntPoint Origin) const
 {
+    if(!Inside(Target))return Origin;
     if(Walk(Target))return Target;
+    if(!Inside(Origin))Origin=FIntPoint::ZeroValue;
+    TSet<int32> Reachable;
+    const bool HasComponents=Components.Num()==Size;
+    if(HasComponents)
+    {
+        if(Walk(Origin))Reachable.Add(Components[Id(Origin)]);
+        else for(int X=-3;X<=3;++X)for(int Y=-3;Y<=3;++Y)
+        {
+            const FIntPoint Neighbour=Origin+FIntPoint(X,Y);
+            if(Walk(Neighbour))Reachable.Add(Components[Id(Neighbour)]);
+        }
+        if(Reachable.IsEmpty())return Origin;
+    }
     FIntPoint Best=Origin;
     int Min=INT_MAX;
     for(int r=1;r<=3&&Min==INT_MAX;r++)
@@ -51,6 +83,7 @@ FIntPoint FMap::Approach(FIntPoint Target,FIntPoint Origin) const
         {
             FIntPoint P=Target+FIntPoint(dx,dy);
             if(!Walk(P))continue;
+            if(HasComponents&&!Reachable.Contains(Components[Id(P)]))continue;
             int n=Range(P,Target)*60+Cost[Id(P)]+Range(P,Origin)*2;
             if(n<Min){Min=n;Best=P;}
         }
@@ -69,8 +102,12 @@ TArray<FIntPoint> FMap::Path(FIntPoint A,FIntPoint B,int* OutCost) const
 {
     TArray<FIntPoint> Result;
     if(OutCost)*OutCost=-1;
-    if(!Inside(A)||!Inside(B))return Result;
+    if(!Inside(A)||!Inside(B)||!Land[Id(A)])return Result;
+    const FIntPoint Requested=B;
     B=Approach(B,A);
+    // Approach keeps the origin as its fallback. That fallback is not an
+    // arrival when the requested shore or building has no nearby land.
+    if(!Walk(B)||FMath::Max(FMath::Abs(B.X-Requested.X),FMath::Abs(B.Y-Requested.Y))>3)return Result;
     if(A==B){if(OutCost)*OutCost=0;return Result;}
     struct FCandidate { int Key,F,G; bool operator<(const FCandidate& R) const {return F==R.F?Key<R.Key:F<R.F;} };
     TArray<FCandidate> Open;
@@ -251,9 +288,21 @@ void FSim::Setup(int Island)
     }
     if(!Island)
     {
+        for(int Pioneer=0;Pioneer<6;++Pioneer)L.People[Pioneer].StoryArc=Pioneer;
         L.People[0].Partner=L.People[1].Id;
         L.People[1].Partner=L.People[0].Id;
         L.People[6].Parent=L.People[0].Id;
+        for(int ParentIndex=0;ParentIndex<2;++ParentIndex)
+        {
+            auto& Parent=L.People[ParentIndex];
+            const int BirthdayOffset=(S.Day-Parent.Born)%(SeasonDays*4);
+            Parent.Age=ParentIndex==0?36:34;
+            Parent.Born=S.Day-Parent.Age*SeasonDays*4-BirthdayOffset;
+        }
+        Swap(L.People[2].Home,L.People[6].Home);
+        Swap(L.People[2].Position,L.People[6].Position);
+        L.People[2].Destination=L.People[2].Home;
+        L.People[6].Destination=L.People[6].Home;
         L.People[0].Wish=Bread; L.People[1].Wish=Fish; L.People[2].Wish=Berry;
     }
     Utilities(L);
@@ -344,9 +393,14 @@ bool FSim::SellBuilding(int Id)
     if(!B)return Fail(TEXT("这里没有建筑"));
     if(B->Protected||B->Owner)return Fail(TEXT("村产和私人产业不能出售"));
     if(IsHome(B->Kind)&&L.Occupants(Id))return Fail(TEXT("屋内还有住户，不能直接拆除"));
-    if(B->Kind==Warehouse&&L.StockTotal()>L.StockCap()-120*B->Level)return Fail(TEXT("请先转移超出容量的库存"));
+    if(B->Kind==Warehouse)
+    {
+        int Reserved=0;
+        for(const auto& Cargo:S.Cargo)if(Cargo.To==L.Id)Reserved+=Cargo.Qty;
+        if(L.StockTotal()+Reserved>L.StockCap()-120*B->Level)return Fail(TEXT("库存和在途货物超出拆除后的仓容，请先转移货物"));
+    }
     int Money=Refund(*B);
-    Change(Sales,Money);
+    Change(Construction,Money);
     L.Places.RemoveAll([Id](auto& P){return P.Id==Id;});
     Rebuild(L);Assign(L);Utilities(L);Schedule(L);
     Report(FString::Printf(TEXT("地块已归还  ·  回收 %d 元"),Money));return true;
@@ -377,7 +431,7 @@ bool FSim::SetJobs(int Id,int Delta)
     auto& L=Here();auto* B=L.ById(Id);
     if(!B||!B->Ready()||B->Owner||Plans[B->Kind].Jobs==0)return Fail(TEXT("这里没有可调整的岗位"));
     int Max=Plans[B->Kind].Jobs+B->Level-1;
-    B->TargetJobs=FMath::Clamp(FMath::Min(B->TargetJobs,Max)+Delta,0,Max);
+    B->TargetJobs=static_cast<int>(FMath::Clamp<int64>(int64(FMath::Min(B->TargetJobs,Max))+Delta,0,Max));
     Assign(L);Schedule(L);
     Report(FString::Printf(TEXT("岗位上限调整为 %d 人"),B->TargetJobs));return true;
 }

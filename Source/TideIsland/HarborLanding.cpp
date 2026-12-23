@@ -1,5 +1,6 @@
 #include "HarborHUD.h"
 #include "TideIsland.h"
+#include "CoastalScene.h"
 #include "Engine/Canvas.h"
 #include "GameFramework/PlayerController.h"
 using namespace Harbor;
@@ -34,6 +35,14 @@ void AHarborHUD::DrawHUD()
         case EPage::Play:GameScreen();break;
         case EPage::Build:BuildScreen();break;
         case EPage::Plan:PlanScreen();break;
+        case EPage::Shop:case EPage::Stocks:case EPage::Pantry:TradeScreen();break;
+        case EPage::Workshop:WorkshopScreen();break;
+        case EPage::Finance:FinanceScreen();break;
+        case EPage::Journal:JournalScreen();break;
+        case EPage::Project:ProjectScreen();break;
+        case EPage::Map:AtlasScreen();break;
+        case EPage::Citizens:case EPage::Person:case EPage::Chat:SocialScreen();break;
+        case EPage::Customs:case EPage::Freight:CustomsScreen();break;
         case EPage::Postcard:if(P.Hint>0)Txt(TEXT("F12 拍照    Esc 返回"),W*.5,H-50,20,Paper,1);break;
         default:SystemScreen();break;
     }
@@ -96,46 +105,55 @@ void AHarborHUD::TitleScreen()
 void AHarborHUD::NewGameScreen()
 {
     auto& P=*Captain;
-    double X,Y;
-    Frame(X,Y,1004,664,TEXT("第一班渡轮"),Boat,TEXT("选择一份行李，启程去潮汐岛"));
-    Txt(TEXT("出发前，你会带上什么？"),X+38,Y+126,24,Ink,0,0,1,true);
+    double X,Y;Frame(X,Y,1240,708,TEXT("第一班渡轮"),Boat,TEXT("带上一份行李，去过海边的日子"));
+    Txt(TEXT("出发前，你会带上什么？"),X+35,Y+126,24,Ink,0,820,1,true);
     const int Art[]={Shoot,Fish,Hammer};
-    const TCHAR* Names[]={TEXT("园丁的种子盒"),TEXT("渔夫的帆布包"),TEXT("木匠的工具箱")};
+    const TCHAR* Kits[]={TEXT("园丁的种子盒"),TEXT("渔夫的帆布包"),TEXT("木匠的工具箱")};
     const TCHAR* Info[]={TEXT("改良锄头与 6 包番茄种子"),TEXT("升级钓竿和 10 份额外鱼饵"),TEXT("扩容背包与 10 份额外木料")};
-    for(int i=0;i<3;i++)
+    for(int I=0;I<3;I++)
     {
-        double L=X+38+i*314.,A=Hover(L,Y+157,300,163,TEXT("Heritage"),i),U=Y+157-A*3;
-        bool Sel=i==P.Heritage;
-        Round(L,U,300,163,19,Sel?Sea:Rule);
-        Round(L+2,U+2,296,159,17,Sel?0xe1efd2:Fresh);
-        Icon(Art[i],L+150,U+48,76+A*4,1,-5+A*8);
-        if(Sel){Dot(L+271,U+27,14,Sea);Txt(TEXT("✓"),L+271,U+27,19,White,1);}
-        Txt(Names[i],L+150,U+103,23,Ink,1,278,1,true);
-        Txt(Info[i],L+150,U+137,17.5,Muted,1,279);
+        double L=X+34+I*280.,A=Hover(L,Y+158,266,166,TEXT("Heritage"),I),U=Y+158-A*3;
+        bool Sel=I==P.Heritage;
+        Round(L,U,266,166,19,Sel?Sea:Rule);
+        Round(L+2,U+2,262,162,17,Sel?0xe1efd2:Fresh);
+        Icon(Art[I],L+133,U+48,76+A*4,1,-5+A*8);
+        if(Sel){Dot(L+240,U+26,13,Sea);Txt(TEXT("✓"),L+240,U+26,18,White,1);}
+        Txt(Kits[I],L+133,U+105,23,Ink,1,244,1,true);
+        Txt(Info[I],L+133,U+140,16.5,Muted,1,247);
     }
-    Txt(TEXT("经营难度"),X+38,Y+360,22,Ink,0,0,1,true);
-    const TCHAR* D[]={TEXT("悠闲"),TEXT("标准"),TEXT("挑战")};
-    for(int i=0;i<3;i++)Button(X+174+i*117,Y+339,105,43,D[i],TEXT("Difficulty"),i,0,i==P.Difficulty?Primary:Neutral);
-    Txt(P.Difficulty==0?TEXT("3,800 元起步，连续 7 天赤字会停业"):P.Difficulty==1?TEXT("1,800 元起步，连续 4 天赤字会停业"):TEXT("950 元起步，连续 3 天赤字会停业"),X+965,Y+361,18,Muted,2,402);
-    Rect(X+38,Y+404,927,1.5,Rule);
-    Txt(TEXT("岛主打扮"),X+38,Y+451,22,Ink,0,0,1,true);
-    const TCHAR* Hats[]={TEXT("草帽"),TEXT("水手帽"),TEXT("贝雷帽"),TEXT("不戴帽子")};
-    const TCHAR* Hairs[]={TEXT("栗棕发"),TEXT("乌黑发"),TEXT("蜂蜜色"),TEXT("银灰发")};
-    Stepper(X+177,Y+434,212,Hats[P.Hat],TEXT("Outfit"),1);
-    Stepper(X+413,Y+434,212,Hairs[P.Hair],TEXT("Outfit"),2);
+    Round(X+34,Y+343,826,102,18,Soft);
+    Txt(TEXT("经营难度"),X+54,Y+372,21,Ink,0,129,1,true);
+    const TCHAR* DifficultyNames[]={TEXT("悠闲"),TEXT("标准"),TEXT("挑战")};
+    for(int I=0;I<3;I++)Button(X+193+I*120,Y+351,109,42,DifficultyNames[I],TEXT("Difficulty"),I,0,I==P.Difficulty?Primary:OnLight);
+    const TCHAR* DifficultyInfo[]={TEXT("3,800 元启程，连续 7 天赤字会停业"),TEXT("1,800 元启程，连续 4 天赤字会停业"),TEXT("950 元启程，连续 3 天赤字会停业")};
+    Txt(DifficultyInfo[P.Difficulty],X+55,Y+420,18,Muted,0,785);
+    Txt(TEXT("岛主打扮"),X+35,Y+482,22,Ink,0,155,1,true);
+    const TCHAR* Hats[]={TEXT("不戴帽子"),TEXT("草帽"),TEXT("水手帽"),TEXT("针织帽")};
+    const TCHAR* Hairs[]={TEXT("深棕发"),TEXT("栗棕发"),TEXT("蜂蜜色"),TEXT("乌黑发")};
+    Stepper(X+173,Y+462,292,Hats[P.Hat],TEXT("Outfit"),1);
+    Stepper(X+526,Y+462,292,Hairs[P.Hair],TEXT("Outfit"),2);
+    Txt(TEXT("外套颜色"),X+36,Y+541,18,Muted);
     const uint32 Colors[]={0xe95738,0x1c7c91,0xeab543,0x729d56,0x8267a6,0xd76580};
-    for(int j=0;j<6;j++)
+    for(int I=0;I<6;I++)
     {
-        double CX=X+677+j*52;
-        bool On=Hit(CX-23,Y+429,46,46,TEXT("Coat"),j);
-        Dot(CX,Y+452,21,P.Coat==j||On?Dark:Rule);Dot(CX,Y+452,18,Fresh);Dot(CX,Y+452,15,Colors[j]);
-        if(P.Coat==j)Txt(TEXT("✓"),CX,Y+452,21,Fresh,1,0,1,true);
+        double Center=X+204+I*106.;
+        double A=Hover(Center-34,Y+511,68,56,TEXT("Coat"),I);
+        Dot(Center,Y+538-A*2,25,P.Coat==I?Sea:Rule);Dot(Center,Y+538-A*2,22,Fresh);Dot(Center,Y+538-A*2,18,Colors[I]);
+        if(P.Coat==I)Txt(TEXT("✓"),Center,Y+538-A*2,23,Fresh,1,0,1,true);
     }
-    Round(X+38,Y+497,928,56,15,Soft);
-    Icon(Mail,X+72,Y+525,39);
-    Txt(TEXT("小满捎来一封信。码头旁有六块菜畦，第一茬小麦已经熟了。"),X+104,Y+525,20,Muted,0,810);
-    Button(X+39,Y+579,150,50,TEXT("返回"),TEXT("Back"));
-    Button(X+710,Y+576,256,56,TEXT("登上渡轮"),TEXT("Start"),0,0,Primary,Boat);
+    Round(X+886,Y+112,320,469,22,Dark);
+    Mask(7,X+888,Y+114,316,293,0x69b99c,.42);
+    Dot(X+1046,Y+292,113,0x52897a,.72);
+    const int Outfit=P.Coat*16+P.Hair*4+P.Hat;
+    Blit(Wardrobe,X+903,Y+142,286,286,Outfit%8*256,Outfit/8*256,256,256);
+    Txt(TEXT("海风正好，出发吧"),X+1046,Y+445,25,Wheat,1,281,1,true);
+    Lines(TEXT("从一把种子、一间小屋开始，慢慢把这里过成喜欢的样子。"),X+914,Y+489,19,264,Paper,1.55,3);
+    Round(X+34,Y+591,826,50,15,Soft);
+    Icon(Mail,X+63,Y+616,35);
+    Txt(TEXT("小满捎来一封信。码头旁第一茬小麦已经熟了。"),X+90,Y+616,19,Muted,0,749);
+    Button(X+35,Y+657,154,38,TEXT("返回"),TEXT("Back"));
+    Txt(TEXT("所有外观都可以自由选择"),X+449,Y+675,16,Muted,1,466);
+    Button(X+887,Y+611,319,63,TEXT("登上渡轮"),TEXT("Start"),0,0,Special,Boat);
 }
 void AHarborHUD::GameScreen()
 {
@@ -268,18 +286,48 @@ void AHarborHUD::WorldSigns()
             Good(B.Crop,V.X,Y-2,28.);
         }
     }
-    if(P.Labels)for(auto& R:L.People)
+    if(P.Labels&&P.LiveZoom<9000.)
     {
-        FVector2D V;
-        if(!Project(R.Position,257,V))continue;
-        Round(V.X-38,V.Y-13,76,25,12,Deep,.82);
-        Txt(R.Name,V.X,V.Y,16,Fresh,1,70);
+        TArray<const FTIPerson*> Neighbors;
+        for(const auto& R:L.People)if(FVector2D::Distance(R.Position,P.Game.S.Player)<8.||P.Hover.Person==R.Id)Neighbors.Add(&R);
+        Neighbors.Sort([&](const FTIPerson& A,const FTIPerson& B)
+        {
+            if((A.Id==P.Hover.Person)!=(B.Id==P.Hover.Person))return A.Id==P.Hover.Person;
+            return FVector2D::DistSquared(A.Position,P.Game.S.Player)<FVector2D::DistSquared(B.Position,P.Game.S.Player);
+        });
+        TArray<FBox2D> Taken;
+        int Count=0;
+        for(const auto* R:Neighbors)
+        {
+            if(Count>=7)break;
+            FVector2D At=R->Position;
+            if(P.Scene)if(const auto* Smoothed=P.Scene->RenderPos.Find(R->Id))At=*Smoothed;
+            FVector2D V;if(!Project(At,R->Age<18?190:230,V))continue;
+            const FVector2D Anchor=V;
+            const double Width=FMath::Clamp(Len(R->Name,15.5)+23.,64.,104.);
+            FBox2D Bounds;
+            bool Clear=false;
+            for(int Lift=0;Lift<4;Lift++)
+            {
+                V=Anchor+FVector2D(0,-Lift*28.);
+                Bounds=FBox2D(V-FVector2D(Width*.5+3,14),V+FVector2D(Width*.5+3,14));
+                Clear=V.Y>111;
+                for(const auto& Existing:Taken)if(Bounds.Intersect(Existing)){Clear=false;break;}
+                if(Clear)break;
+            }
+            if(!Clear)continue;
+            Taken.Add(Bounds);++Count;
+            const bool Close=R->Id==P.Hover.Person||FVector2D::Distance(At,P.Game.S.Player)<2.4;
+            if(V.Y<Anchor.Y-4)Stroke(V.X,V.Y+12,Anchor.X,Anchor.Y+7,1,Paper,.54);
+            Round(V.X-Width*.5,V.Y-12,Width,24,12,Deep,Close?.9:.72);
+            Txt(R->Name,V.X,V.Y,15.5,Fresh,1,Width-12,Close?1.:.85);
+        }
     }
 }
 void AHarborHUD::Feedback()
 {
     auto& B=*Captain;
-    if(B.Hint>0&&B.IsPlaying&&!B.Game.Notice.IsEmpty()&&B.Page!=EPage::Postcard&&B.Page!=EPage::NewGame&&B.Page!=EPage::Title)
+    if(B.Hint>0&&B.IsPlaying&&!B.Game.Notice.IsEmpty()&&B.Page!=EPage::Postcard&&B.Page!=EPage::NewGame&&B.Page!=EPage::Title&&B.Page!=EPage::StoryReward)
     {
         double Width=FMath::Clamp(Len(B.Game.Notice,19)+79,186.,780.);
         double Y=B.Page==EPage::Play?H-160:H-52;
@@ -291,12 +339,30 @@ void AHarborHUD::Feedback()
         Txt(B.Game.Notice,W*.5+13,Y+21,19,Fresh,1,Width-62,1,true);
         Opacity=1;
     }
+    if(B.BurstLife>0&&B.BurstItem>=0&&B.BurstQty!=0&&B.Page==EPage::Play)
+    {
+        FVector2D Pixel;
+        if(GetOwningPlayerController()->ProjectWorldLocationToScreen(Tide::WorldAt(B.Game.S.Local,Tide::Pt(B.BurstAt),230+(1.25-B.BurstLife)*95),Pixel))
+        {
+            Pixel/=Sc;double Alpha=FMath::Clamp(B.BurstLife*2.4,0.,1.);
+            Round(Pixel.X-44,Pixel.Y-19,88,38,18,Deep,.86*Alpha);
+            Good(B.BurstItem,Pixel.X-23,Pixel.Y,31,Alpha);Txt(Sign(B.BurstQty),Pixel.X+15,Pixel.Y,22,Wheat,1,51,Alpha,true);
+        }
+    }
     if(!Tip.IsEmpty()&&B.MouseOK)
     {
-        double Width=FMath::Clamp(Len(Tip,17)+34,92.,500.);
+        double Width=FMath::Clamp(Len(Tip.Replace(TEXT("\n"),TEXT(" ")),17)+34,120.,500.);
+        int Rows=1;FString Line;
+        for(int I=0;I<Tip.Len();I++)
+        {
+            if(Tip[I]=='\n'||Len(Line+FString::Chr(Tip[I]),17)>Width-32){Rows++;Line.Empty();}
+            if(Tip[I]!='\n'&&Tip[I]!='\r')Line.AppendChar(Tip[I]);
+        }
+        const double Height=FMath::Min(6,Rows)*24.65+20;
         double X=FMath::Clamp(TipX-Width*.5,10.,W-Width-10.);
-        double Y=TipY<44?TipY+80:TipY-36;
-        Round(X,Y,Width,37,12,Deep,.94);Txt(Tip,X+Width*.5,Y+18,17.5,Fresh,1,Width-16);
+        double Y=FMath::Clamp(TipY-Height-5,10.,H-Height-10.);
+        if(TipY<Height+12)Y=FMath::Min(H-Height-10.,TipY+80);
+        Round(X,Y,Width,Height,12,Deep,.96);
+        Lines(Tip,X+16,Y+22,17,Width-32,Fresh,1.45,6);
     }
 }
-

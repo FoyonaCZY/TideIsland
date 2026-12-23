@@ -28,7 +28,7 @@ void AHarborHUD::BeginPlay()
         return Tex;
     };
     Masks=Load(TEXT("Masks"));Icons=Load(TEXT("Icons"));Cover=Load(TEXT("Title"));
-    GoodsSheet=Load(TEXT("Goods"));Blueprints=Load(TEXT("Buildings"));Portraits=Load(TEXT("Portraits"));
+    GoodsSheet=Load(TEXT("Goods"));Blueprints=Load(TEXT("Buildings"));Portraits=Load(TEXT("Portraits"));Wardrobe=Load(TEXT("Wardrobe"));
     TArray<FString> Map;
     FFileHelper::LoadFileToStringArray(Map,*(Path/TEXT("Text.map")));
     for(auto& Line:Map)
@@ -101,11 +101,22 @@ void AHarborHUD::Good(int Id,double X,double Y,double Size,double Alpha)
 }
 void AHarborHUD::Drawing(int Id,double X,double Y,double Size,double Alpha)
 {
-    if(Blueprints)Blit(Blueprints,X-Size*.5,Y-Size*.5,Size,Size,Id%7*256,Id/7*256,256,256,White,Alpha);
-    else Icon(Hammer,X,Y,Size,Alpha);
+    if(Blueprints){Blit(Blueprints,X-Size*.5,Y-Size*.5,Size,Size,Id%7*256,Id/7*256,256,256,White,Alpha);return;}
+    int IconId=Hammer;
+    if(Id==Tide::Road||Id==Tide::Stop||Id==Tide::Lamp)IconId=Helm;
+    else if(Id==Tide::Garden||Id==Tide::Grove||Id==Tide::Park)IconId=Leaflet;
+    else if(Id==Tide::Home||Id==Tide::Apt)IconId=Cottage;
+    else if(Id==Tide::Market||Id==Tide::Cafe||Id==Tide::Bakery)IconId=Basket;
+    else if(Id==Tide::Warehouse||Id==Tide::Recycle)IconId=Pack;
+    else if(Id==Tide::Farm||Id==Tide::Field||Id==Tide::Coop||Id==Tide::Ranch||Id==Tide::Orchard||Id==Tide::Hive)IconId=Grain;
+    else if(Id==Tide::Fishery||Id==Tide::Pier||Id==Tide::Station)IconId=Boat;
+    else if(Id==Tide::Well||Id==Tide::Fountain||Id==Tide::Clinic)IconId=Pot;
+    else if(Id==Tide::Inn||Id==Tide::Camp||Id==Tide::Beach)IconId=Sun;
+    Icon(IconId,X,Y,Size,Alpha);
 }
 void AHarborHUD::Face(int Id,double X,double Y,double Size,double Alpha)
 {
+    Id=FMath::Clamp(Id,0,Tide::PortraitVariants-1);
     if(Portraits)Blit(Portraits,X-Size*.5,Y-Size*.5,Size,Size,Id%8*192,Id/8*192,192,192,White,Alpha);
     else Icon(Resident,X,Y,Size,Alpha);
 }
@@ -122,6 +133,11 @@ double AHarborHUD::Len(const FString& Text,double Size,double Spacing)const
 double AHarborHUD::Txt(const FString& Text,double X,double CY,double Size,uint32 Tint,int Align,double MaxWidth,double Alpha,bool Bold,double Spacing)
 {
     if(Text.IsEmpty())return 0;
+    if(Text.Contains(TEXT("\n"))||Text.Contains(TEXT("\r")))
+    {
+        const FString Clean=Text.Replace(TEXT("\r"),TEXT("")).Replace(TEXT("\n"),TEXT(" ")).Replace(TEXT("\t"),TEXT("  "));
+        return Txt(Clean,X,CY,Size,Tint,Align,MaxWidth,Alpha,Bold,Spacing);
+    }
     double Actual=Len(Text,Size,Spacing);
     if(MaxWidth>0&&Actual>MaxWidth){Size*=MaxWidth/Actual;Spacing*=MaxWidth/Actual;Actual=MaxWidth;}
     double CursorX=X-Actual*Align*.5;

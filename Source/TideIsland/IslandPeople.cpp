@@ -26,6 +26,81 @@ void FSim::AddImmigrant(FTILand& L,int HouseId,int Age,int Parent)
     R.Position=Pt(P)+FVector2D((R.Id%3-1)*.20,(R.Id/3%3-1)*.23);
     R.Destination=HouseId;R.Mode=Off;
 }
+
+static TArray<int> Household(const FTILand& Land,int PersonId)
+{
+    TArray<int> Members;
+    const auto* Person=Land.Person(PersonId);
+    if(!Person)return Members;
+    const FTIPerson* Adult=Person;
+    if(Person->Age<18&&Person->Parent)if(const auto* Parent=Land.Person(Person->Parent))Adult=Parent;
+    Members.Add(Adult->Id);
+    if(const auto* Partner=Land.Person(Adult->Partner);Partner&&Partner->Partner==Adult->Id)Members.AddUnique(Partner->Id);
+    for(const auto& Child:Land.People)if(Child.Age<18&&Members.Contains(Child.Parent))Members.AddUnique(Child.Id);
+    return Members;
+}
+
+static int HouseholdHome(const FTILand& Land,const TArray<int>& Members,bool Growing)
+{
+    int BestId=0,BestScore=MAX_int32;
+    FIntPoint Centre=FIntPoint::ZeroValue;
+    if(!Members.IsEmpty())if(const auto* Head=Land.Person(Members[0]))Centre=Cell(Head->Position);
+    for(const auto& Home:Land.Places)
+    {
+        if(!IsHome(Home.Kind)||!Home.Ready()||(Home.Owner&&!Members.Contains(Home.Owner)))continue;
+        int AlreadyHome=0;for(int Id:Members)if(const auto* Member=Land.Person(Id))AlreadyHome+=Member->Home==Home.Id;
+        const int OtherResidents=Land.Occupants(Home.Id)-AlreadyHome;
+        if(Home.Capacity()-OtherResidents<Members.Num()+int(Growing))continue;
+        const int Score=(Home.Owner?-100000:0)+OtherResidents*1000+(Home.Capacity()-Members.Num())*30-Land.Value(Home.Cell)*2+Range(Centre,Home.Cell);
+        if(Score<BestScore){BestScore=Score;BestId=Home.Id;}
+    }
+    return BestId;
+}
+
+bool FSim::MoveHousehold(FTILand& Land,int PersonId,int HouseId)
+{
+    const TArray<int> Members=Household(Land,PersonId);
+    const auto* Home=Land.ById(HouseId);
+    if(Members.IsEmpty()||!Home||!IsHome(Home->Kind)||!Home->Ready()||(Home->Owner&&!Members.Contains(Home->Owner)))return false;
+    int Incoming=0;
+    for(int Id:Members)
+    {
+        const auto* Member=Land.Person(Id);if(!Member)return false;
+        if(Member->Owner&&Member->Home!=HouseId)return false;
+        Incoming+=Member->Home!=HouseId;
+    }
+    if(!Incoming||Land.Occupants(HouseId)+Incoming>Home->Capacity())return false;
+    for(int Id:Members)if(auto* Member=Land.Person(Id))Member->Home=HouseId;
+    ++Revision;return true;
+}
+
+bool FSim::SettleHouseholds(FTILand& Land)
+{
+    bool Changed=false;
+    for(int Index=0;Index<Land.People.Num();++Index)
+    {
+        const auto& Person=Land.People[Index];
+        const auto* Partner=Land.Person(Person.Partner);
+        if(!Partner||Person.Id>=Partner->Id||Partner->Partner!=Person.Id)continue;
+        const auto Members=Household(Land,Person.Id);
+        bool Apart=false;for(int Id:Members)if(const auto* Member=Land.Person(Id))Apart|=Member->Home!=Person.Home;
+        const auto* Current=Land.ById(Person.Home);
+        const bool Young=Person.Age>=23&&Person.Age<=42&&Partner->Age>=23&&Partner->Age<=42;
+        const bool NeedsRoom=Young&&Current&&Current->Capacity()<=Land.Occupants(Current->Id);
+        if(!Apart&&!NeedsRoom)continue;
+        int Destination=HouseholdHome(Land,Members,Young);
+        if(!Destination&&Apart)Destination=HouseholdHome(Land,Members,false);
+        if(Destination&&MoveHousehold(Land,Person.Id,Destination))
+        {
+            Log(Person.Name+TEXT("一家搬进了新的住所，家人终于可以住在一起。"),true);
+            Changed=true;
+        }
+        else if(Apart||NeedsRoom)for(int Id:Members)if(auto* Member=Land.Person(Id))
+            Member->Thought=Apart?TEXT("想和家人住在一起，能留一处够全家住的房子吗？"):TEXT("家里越来越热闹了。要是能再多一间房就好了。");
+    }
+    return Changed;
+}
+
 void FSim::Emigrate(FTILand& L,int Id,bool Died)
 {
     auto* Person=L.Person(Id);
@@ -118,7 +193,7 @@ void FSim::Schedule(FTILand& L)
         if((Routine==Shopping||Routine==Leisure||Routine==Builder)&&R.Id%3!=0)
         {
             auto Alt=B->Cell+Cardinal[(R.Id+S.Day)%4];
-            if(G.Walk(Alt))Goal=Alt;
+            if(G.Walk(Alt)&&(G.Components.Num()!=FMap::Size||G.Components[FMap::Id(Alt)]==G.Components[FMap::Id(Goal)]))Goal=Alt;
         }
         R.Path=G.Path(Cell(R.Position),Goal);
         R.Mode=Routine;
@@ -151,6 +226,7 @@ void FSim::Utilities(FTILand& L)
     {
         int K=B.Kind;
         if(K==Farm||K==Greenhouse||K==Ranch||K==Inn||K==Fountain)L.Used+=B.Level*2;
+        if(K==Greenhouse&&S.Season()==1)L.Used+=B.Level*2;
         if(K==Greenhouse)L.Demand+=4*B.Level;
         else if(Plans[K].Jobs)L.Demand+=B.Level*(Plans[K].Group==3?2:1);
         else if(K==Lamp||K==Beacon)L.Demand+=1;
@@ -203,10 +279,12 @@ void FSim::Life(FTILand& L)
         R.Mood=FMath::Clamp((R.Mood*2+Goal+Roll(5)-2)/3,1,100);
         R.Thought=TEXT("");
         if(R.Hunger<38)R.Thought=TEXT("好久没吃饱了，仓库里还有面包或蔬菜吗？");
-        else if(L.Thirst>0)R.Thought=TEXT("高峰时候水压好低。能再修座水塔吗？");
+        else if(L.Thirst>0)R.Thought=TEXT("取水总要排好久。能再修一口公共水井吗？");
         else if(R.Travel>40)R.Thought=TEXT("上下班绕了好远。修条近路或者开条班车吧。");
         else if(V<85)R.Thought=TEXT("夜里总听到工坊的声音，想搬到安静些的地方。");
         else if(R.Balance<18)R.Thought=TEXT("最近手头有点紧，房租能少收一些吗？");
+        else if(R.Partner&&L.Person(R.Partner)&&L.Person(R.Partner)->Home!=R.Home)R.Thought=TEXT("想和家人住在一起，能留一处够全家住的房子吗？");
+        else if(R.Parent&&R.Age<18&&L.Person(R.Parent)&&L.Person(R.Parent)->Home!=R.Home)R.Thought=TEXT("我想搬回家人身边，一起吃晚饭。");
         else if(R.Age<18&&!Schools)R.Thought=TEXT("好想在岛上也能和同学一起上学。");
         else if(R.Trait==5&&R.Balance>320)R.Thought=TEXT("如果有人划一块商业用地，我也想自己开店。");
         if(R.Mood<34)++R.Unhappy;else R.Unhappy=FMath::Max(0,R.Unhappy-1);
@@ -225,18 +303,20 @@ void FSim::Life(FTILand& L)
             if(!R.Partner&&!F->Partner&&R.Relationship>=68&&R.Adult()&&F->Adult()&&F->Id!=R.Parent&&R.Id!=F->Parent&&(!R.Parent||R.Parent!=F->Parent))
             {
                 R.Partner=F->Id;F->Partner=R.Id;
-                if(H&&H->Capacity()>L.Occupants(H->Id)&&!F->Owner)F->Home=H->Id;
                 Log(FString::Printf(TEXT("%s和%s在海边办了一场婚礼。"),*R.Name,*F->Name),true);
             }
         }
-        if(!Children&&R.Partner>R.Id&&R.Age>=23&&R.Age<=42&&R.Mood>64&&H&&L.Occupants(R.Home)<H->Capacity()&&Roll(100)<4)
+        const auto* Partner=L.Person(R.Partner);
+        bool RecentChild=false;
+        for(const auto& Child:L.People)if(Child.Age<18&&(Child.Parent==R.Id||(Partner&&Child.Parent==Partner->Id))&&S.Day-Child.Born<14){RecentChild=true;break;}
+        if(!Children&&Partner&&R.Partner>R.Id&&Partner->Partner==R.Id&&Partner->Home==R.Home&&R.Age>=23&&R.Age<=42&&Partner->Age>=23&&Partner->Age<=42&&R.Mood>=65&&Partner->Mood>=65&&R.Hunger>=50&&Partner->Hunger>=50&&L.Thirst==0&&H&&H->Ready()&&L.Occupants(R.Home)<H->Capacity()&&!RecentChild&&Roll(100)<4)
         {
             Children=1;Parents=R.Id;HouseId=R.Home;
         }
         if(H&&H->Ready()&&!H->Owner&&R.Adult()&&R.Balance>L.AveragePrice(H->Cell)+180&&R.Trait==4)
         {
             int Pay=L.AveragePrice(H->Cell);
-            R.Balance-=Pay;H->Owner=R.Id;R.Owner=true;Change(Lease,Pay);
+            R.Balance-=Pay;H->Owner=R.Id;R.Owner=true;Change(Construction,Pay);
             Log(R.Name+TEXT("买下现在住的小屋，以后只交房产税。"),true);
         }
         if(R.Owner&&R.Balance<12&&H&&H->Owner==R.Id)
@@ -251,7 +331,8 @@ void FSim::Life(FTILand& L)
         }
         if(V<90&&S.Day%4==0&&!R.Owner)
         {
-            for(auto& B:L.Places)if(IsHome(B.Kind)&&B.Capacity()>L.Occupants(B.Id)&&L.Value(B.Cell)>V+25)
+            const auto Members=Household(L,R.Id);
+            if(Members.Num()==1)for(auto& B:L.Places)if(IsHome(B.Kind)&&!B.Owner&&B.Capacity()>L.Occupants(B.Id)+L.FamilyReservations(B.Id)&&L.Value(B.Cell)>V+25)
             {R.Home=B.Id;Log(R.Name+TEXT("搬到了更安静的街区。"));break;}
         }
     }

@@ -62,7 +62,11 @@ void FSim::Produce(FTILand& L,int H)
             if(K==Farm&&(S.Weather==Heat||S.Season()==3)&&I!=Carrot)N=FMath::Max(2,N*2/3);
             Fee=Goods[GrainSeed+I].Price*2;
         }
-        else if(K==Orchard){I=Berry;N=4+int(L.Id==1)*2+int(S.Season()==2)*3;}
+        else if(K==Orchard)
+        {
+            I=Berry;N=4+int(L.Id==1)*2+int(S.Season()==2)*3;
+            if(S.Season()==3)N=FMath::Max(2,N*2/3);
+        }
         else if(K==Hive)
         {
             I=Honey;N=1;
@@ -116,6 +120,7 @@ void FSim::Produce(FTILand& L,int H)
         C.From=C.To=L.Id;C.Depot=Depot->Id;C.Qty=Qty;C.Item=I;C.Tick=C.MaxTicks=Time;
         C.Path=MoveTemp(RoutePath);
         B.Output=Qty;L.LastProduced+=Qty;
+        if(K==Farm||K==Greenhouse)CommissionProgress(ETICommissionKind::SeasonalHarvest,L.Id,Qty,I);
         B.Status=FString::Printf(TEXT("已发%s ×%d，路程 %d 小时"),Goods[I].Label,Qty,Time);
         if(I==Bread)S.TotalBaked+=Qty;
         S.TotalBatches+=Run;
@@ -136,9 +141,14 @@ void FSim::ProcessCargo()
         if(BySea)
         {
             S.TotalShipped+=C.Qty;
+            CommissionProgress(ETICommissionKind::SeaLogistics,L.Id,C.Qty);
             Log(FString::Printf(TEXT("货轮抵达%s，卸下%s ×%d。"),Isle[L.Id],Goods[C.Item].Label,C.Qty));
         }
-        else if(auto* B=L.ById(C.Depot))B->Delivered+=C.Qty;
+        else
+        {
+            if(auto* B=L.ById(C.Depot))B->Delivered+=C.Qty;
+            if(C.Item>=Flour&&C.Item<=Preserve)CommissionProgress(ETICommissionKind::FactoryDelivery,L.Id,C.Qty);
+        }
         S.Cargo.RemoveAt(i);
     }
 }
@@ -254,6 +264,8 @@ int FSim::Permit(int I)const{return I==1?1200:I==2?1650:0;}
 bool FSim::Travel(int Target)
 {
     if(Target==S.Local||Target<0||Target>=Islands)return Fail(TEXT("请在航海图上选择另一座岛"));
+    if(S.Insolvent)return Fail(TEXT("经营已暂停，先处理债务，再安排旅程"));
+    if(S.Minute+TripMinutes>Dusk)return Fail(TEXT("客轮每程需要 30 分钟，今天来不及靠岸了，明早再出发吧"));
     if(!S.Lands[Target].Owned)
     {
         if(!S.Lands[0].Built(Station))return Fail(TEXT("先在主岛海岸建成渡轮站"));
@@ -262,11 +274,13 @@ bool FSim::Travel(int Target)
         Award(60,5);
         Log(FString(TEXT("客轮首次抵达"))+Isle[Target]+TEXT("。这里也有独立的市场与岛仓。"),true);
     }
+    FishingPending=false;FishingIsland=-1;
     S.Local=Target;
     auto& L=Here();
     S.Player=Pt(Map().Approach(L.Dock,{0,0}));
     ++SceneRevision;
-    Report(FString::Printf(TEXT("已靠岸  ·  %s"),Isle[Target]));
+    Report(FString::Printf(TEXT("已靠岸  ·  %s  ·  航程 %d 分钟"),Isle[Target],TripMinutes));
+    Progress(TripMinutes);
     return true;
 }
 bool FSim::Dispatch(int Source,int Target,int I,int N)

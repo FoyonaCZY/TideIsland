@@ -36,6 +36,7 @@ struct Batch
     TArray<FProcMeshTangent> Tangents;
     FTransform Frame=FTransform::Identity;
     int Detail=1;
+    bool Deform=false;
     int SeasonId=0;
     int TileSeed=1;
     void Reserve(int N);
@@ -79,5 +80,3 @@ struct Batch
     void Fan(V Center,double Angle,double R,bool Windmill);
 };
 }
-
-

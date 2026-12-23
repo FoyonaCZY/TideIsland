@@ -47,7 +47,7 @@ const Blueprint Plans[CountKinds]={
  {TEXT("林荫公园"),195,4,0,3,1,0x589c69,TEXT("提供散步和约会地点，减轻周围污染")},
  {TEXT("学校"),540,10,2,6,1,0xd99755,TEXT("孩子上学，职工技能成长更快")},
  {TEXT("诊所"),490,11,2,5,1,0x67b0ab,TEXT("改善健康、延长寿命，增加居民的安心感")},
- {TEXT("集水塔"),300,5,0,4,0,0x73afce,TEXT("每天增加 24 份淡水。热浪来临前宜备足")},
+ {TEXT("公共水井"),300,5,0,4,0,0x73afce,TEXT("每天供应 24 份井水。扩建住区或迎接热浪前，先确认淡水够用")},
  {TEXT("回收站"),290,7,1,4,0,0x639d76,TEXT("每天清运 14 份垃圾。尽量远离住宅")},
  {TEXT("风力机"),355,4,0,5,0,0x81c7c7,TEXT("提供 24 单位供电，让工厂恢复满负荷")},
  {TEXT("车站"),240,4,0,3,0,0x428b9b,TEXT("路网节点，开通班车，降低通勤负担")},
@@ -188,6 +188,29 @@ int FTILand::StockTotal()const {int N=0; for(auto n:Stocks) N+=n; return N;}
 int FTILand::StockCap()const{return 120+Total(Warehouse)*120;}
 int FTILand::Nearest(int K,FIntPoint P)const {int V=INT_MAX,N=0; for(auto& B:Places)if(B.Kind==K&&B.Ready()&&Range(P,B.Cell)<V){N=B.Id;V=Range(P,B.Cell);} return N;}
 int FTILand::Occupants(int House)const {int N=0;for(auto& R:People) N+=R.Home==House;return N;}
+int FTILand::FamilyReservations(int House)const
+{
+    int Reserved=0;
+    for(const auto& Building:Places)
+    {
+        if(!IsHome(Building.Kind)||!Building.Ready()||(House&&House!=Building.Id)||Building.Capacity()<=Occupants(Building.Id))continue;
+        bool YoungCouple=false;
+        for(const auto& Person:People)if(Person.Home==Building.Id&&Person.Partner>Person.Id&&Person.Age>=23&&Person.Age<=42)
+        {
+            const auto* Partner=People.FindByPredicate([&](const auto& Other){return Other.Id==Person.Partner;});
+            if(Partner&&Partner->Partner==Person.Id&&Partner->Home==Person.Home&&Partner->Age>=23&&Partner->Age<=42){YoungCouple=true;break;}
+        }
+        Reserved+=YoungCouple;
+    }
+    return Reserved;
+}
+int FTILand::ImmigrantVacancy()const
+{
+    int Vacancies=0;
+    for(const auto& Building:Places)if(IsHome(Building.Kind)&&Building.Ready()&&!Building.Owner)
+        Vacancies+=FMath::Max(0,Building.Capacity()-Occupants(Building.Id)-FamilyReservations(Building.Id));
+    return Vacancies;
+}
 int FTILand::Zone(FIntPoint P)const {for(auto& Z:Zones) if(Z.Cell==P)return Z.Kind;return 0;}
 int FTILand::Value(FIntPoint P)const
 {
@@ -207,7 +230,14 @@ int FTILand::Value(FIntPoint P)const
     return FMath::Clamp(V,30,205);
 }
 int FTILand::AveragePrice(FIntPoint P)const {return Value(P)*4+People.Num()*2;}
-int FTIDay::Net()const {int N=0;for(auto n:Flow)N+=n;return N;}
+int FTIDay::Net()const {int64 N=0;for(auto n:Flow)N+=n;return static_cast<int>(FMath::Clamp<int64>(N,MIN_int32,MAX_int32));}
+int FTIDay::OperatingNet()const
+{
+    int64 N=0;
+    for(int Category:{Sales,Lease,Guests,Export,Costs,Payroll,Upkeep,Interest,Freight,Events})
+        if(Flow.IsValidIndex(Category))N+=Flow[Category];
+    return static_cast<int>(FMath::Clamp<int64>(N,MIN_int32,MAX_int32));
+}
 int FTISession::Population()const {int N=0;for(auto& L:Lands)if(L.Owned)N+=L.People.Num();return N;}
 int FTISession::Owned()const {int N=0;for(auto& L:Lands)if(L.Owned)++N;return N;}
 int FTISession::BagSize()const{int N=0; for(int i=0;i<FMath::Min(Pack.Num(),(int)GrainSeed);i++)N+=Pack[i];return N;}

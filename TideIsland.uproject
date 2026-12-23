@@ -1,6 +1,7 @@
 {
   "FileVersion": 3,
   "EngineAssociation": "5.9",
+  "DisableEnginePluginsByDefault": true,
   "Category": "Games",
   "Description": "潮汐岛 | Tide Island • a living archipelago",
   "Modules": [
@@ -11,6 +12,15 @@
     }
   ],
   "Plugins": [
+    {
+      "Name": "Cascade",
+      "Enabled": true
+    },
+    {
+      "Name": "SequencerScripting",
+      "Enabled": true,
+      "TargetAllowList": ["Editor"]
+    },
     {
       "Name": "ProceduralMeshComponent",
       "Enabled": true

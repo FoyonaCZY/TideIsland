@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
 #include "IslandCaptain.h"
+#include "IslandAvatar.h"
 #include "HarborHUD.generated.h"
 
 class UTexture2D;
@@ -44,6 +45,7 @@ public:
     UPROPERTY() TObjectPtr<UTexture2D> Masks;
     UPROPERTY() TObjectPtr<UTexture2D> Blueprints;
     UPROPERTY() TObjectPtr<UTexture2D> Portraits;
+    UPROPERTY() TObjectPtr<UTexture2D> Wardrobe;
     TMap<int,FTideGlyph> Letters;
     TMap<uint32,double> Motion;
     TSet<int> Missing;
@@ -96,4 +98,3 @@ public:
     void EventScreen();
     void Feedback();
 };
-

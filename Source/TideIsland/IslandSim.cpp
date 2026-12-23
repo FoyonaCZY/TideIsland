@@ -35,11 +35,13 @@ bool FSim::Harvest(FTIPlace& B,bool WaterOnly)
     }
     else if(B.Ripe())
     {
+        const int Crop=B.Crop;
         int Qty=Yields[B.Crop]+int(S.Season()==FavoredSeason[B.Crop])+int(B.WaterDay!=-1)+int(B.Level>1)+int(S.Hoe==3);
         if(!Give(B.Crop,Qty))return false;
         Report(FString::Printf(TEXT("收获%s ×%d  ·  菜畦可再次播种"),Goods[B.Crop].Label,Qty));
         B.Crop=-1;B.Growth=0;B.WaterDay=-1;
         S.TotalHarvest+=Qty;Award(9+Qty);
+        CommissionProgress(ETICommissionKind::SeasonalHarvest,S.Local,Qty,Crop);
     }
     else
     {
@@ -71,8 +73,8 @@ bool FSim::Gather(FTINode& N)
     int I=Timber,Qty=1,Days=2;
     switch(N.Kind)
     {
-    case Tree:I=Timber;Qty=4+S.Level/5;Days=4;break;
-    case Boulder:I=Rock;Qty=4+S.Level/6;Days=5;break;
+    case Tree:I=Timber;Qty=4+S.Level/5+S.Equipment;Days=4;break;
+    case Boulder:I=Rock;Qty=4+S.Level/6+S.Equipment;Days=5;break;
     case Fruit:I=Berry;Qty=4;break;
     case TidePool:I=Roll(100)<(S.Local==2?18:5)?Pearl:Roll(3)?Shell:Crab;Qty=I==Shell?4:I==Crab?2:1;Days=1;break;
     case Wildflower:I=Honey;Qty=2;Days=3;break;
@@ -89,17 +91,26 @@ bool FSim::Gather(FTINode& N)
 }
 bool FSim::Cast(FIntPoint P)
 {
+    if(S.Insolvent)return Fail(TEXT("经营已暂停，先出售存货或办理债务重组"));
+    if(!FMap::Inside(P))return Fail(TEXT("请在岛屿海岸附近选择钓点"));
+    if(FVector2D::Distance(S.Player,Pt(P))>1.9)return Fail(TEXT("先走到钓点旁边再抛竿"));
     const auto* N=Here().Node(P);
     auto* B=Here().At(P);
     const bool Dock=B&&B->Ready()&&(B->Kind==Pier||B->Kind==Fishery||B->Kind==Station);
-    if(!Dock&&(!N||N->Kind!=Pool)&&Coast(S.Local,Pt(P))>1.75)return Fail(TEXT("走到岸边、鱼群或栈桥边抛竿"));
+    const double Shore=Coast(S.Local,Pt(P));
+    if(!Dock&&(!N||N->Kind!=Pool)&&(Shore>1.75||Shore<-.60))return Fail(TEXT("走到岸边、鱼群或栈桥边抛竿"));
     if(S.Energy<EnergyCost(2))return Fail(TEXT("体力不足，先吃点东西吧"));
     if(!CanHold(Fish,3))return Fail(TEXT("给渔获留出 3 格背包空间"));
     if(!Use(Bait,1))return Fail(TEXT("鱼饵用完了，到市场补给吧"));
-    S.Energy-=EnergyCost(2);return true;
+    S.Energy-=EnergyCost(2);
+    FishingPending=true;FishingIsland=S.Local;FishingCell=P;
+    return true;
 }
 bool FSim::Catch(FIntPoint P,int Rating)
 {
+    if(Rating<0||Rating>2)return Fail(TEXT("收竿结果无效，请重新抛竿"));
+    if(!FishingPending||FishingIsland!=S.Local||FishingCell!=P)return Fail(TEXT("这次抛竿已经结束，请重新抛竿"));
+    FishingPending=false;FishingIsland=-1;
     if(Rating<=0)return Fail(TEXT("鱼溜走了，等浮标进入绿色区域再收竿"));
     bool School=Here().Node(P)&&Here().Node(P)->Kind==Pool;
     int RollValue=Roll(100)+Rating*8+(School?5:0)+S.Rod*2+(S.Local==2?6:0);
@@ -112,6 +123,8 @@ bool FSim::Catch(FIntPoint P,int Rating)
 bool FSim::Cook(int Index)
 {
     if(Index<0||Index>=RecipeCount)return false;
+    if(S.Insolvent)return Fail(TEXT("经营已暂停，先出售存货或办理债务重组"));
+    if(S.Minute+20>Dusk)return Fail(TEXT("手作需要 20 分钟，今天快打烊了，明早再来吧"));
     auto& R=Recipes[Index];
     if(!Here().Built(R.Kind)&&!(R.Kind==Kitchen&&Index>=12))return Fail(FString::Printf(TEXT("先建造%s"),Plans[R.Kind].Label));
     if(S.Energy<EnergyCost(5))return Fail(TEXT("体力不足，休息一下吧"));
@@ -121,7 +134,9 @@ bool FSim::Cook(int Index)
     Give(R.Out,R.Qty);S.Energy-=EnergyCost(5);
     ++S.TotalMeals;if(R.Out==Bread)S.TotalBaked+=R.Qty;
     Award(8+R.Qty);
-    Report(FString::Printf(TEXT("亲手做好了%s ×%d"),Goods[R.Out].Label,R.Qty));return true;
+    Report(FString::Printf(TEXT("亲手做好了%s ×%d  ·  用时 20 分钟"),Goods[R.Out].Label,R.Qty));
+    Progress(20);
+    return true;
 }
 bool FSim::Chat(FTIPerson& R,bool Gift)
 {
@@ -143,9 +158,11 @@ bool FSim::Chat(FTIPerson& R,bool Gift)
     if(Before<40&&R.Affinity>=40)
     {
         ++S.TotalFriends;Award(20,2);
+        CommissionProgress(ETICommissionKind::Friendships,S.Local,1);
         Log(R.Name+TEXT("成了你的朋友。送来 4 包当季种子。"),true);
         Pickup(GrainSeed+(S.Day%6),4,Here());
     }
+    RefreshPersonalStories();
     return true;
 }
 }

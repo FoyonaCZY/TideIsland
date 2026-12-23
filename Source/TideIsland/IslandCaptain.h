@@ -8,7 +8,7 @@ class UCameraComponent;
 class AHarborHUD;
 class UIslandSound;
 class ACoastalScene;
-enum class EPage : uint8 { Title, NewGame, Saves, Confirm, Settings, Play, Pause, Help, Map, Plan, Finance, Shop, Journal, Build, Stocks, Pantry, Workshop, Citizens, Person, Chat, Customs, Freight, Project, Closing, Event, Fishing, Failure, Ending, Postcard };
+enum class EPage : uint8 { Title, NewGame, Saves, Confirm, Settings, Play, Pause, Help, Map, Plan, Finance, Shop, Journal, Build, Stocks, Pantry, Workshop, Citizens, Person, Chat, Customs, Freight, Project, Closing, Event, Fishing, Failure, Ending, Postcard, StoryReward };
 struct FActionTile
 {
     FIntPoint P=FIntPoint::ZeroValue;
@@ -32,12 +32,15 @@ public:
     int Pick=0, Tab=0, Scroll=0, Plan=Tide::Road, Style=0, Rotate=0, Zone=-1, Speed=1, OldSpeed=1;
     int Focus=0, Qty=1, To=1, Difficulty=1, Heritage=0, Coat=0, Hat=0, Hair=0, Slot=0, Confirm=0, SourcePage=0;
     int Music=55, Volume=70, Quality=2, HudScale=100, Duration=30;
-    bool IsPlaying=false, Labels=false, Fast=false, ShowGuide=true, FirstRun=false, MouseOK=false, Subtle=false, Remove=false;
-    bool Demo=false, Testing=false, Crossed=false;
+    bool IsPlaying=false, Labels=true, Fast=false, ShowGuide=true, FirstRun=false, MouseOK=false, Subtle=false, Remove=false;
+    bool Demo=false, Testing=false, Reviewing=false, Crossed=false;
     int DemoStep=0, Trigger=0, BuiltAt=0;
     FString CaptureMode;
     double T=0, Ambient=0, Step=0, Angle=26, Distance=5350, Heading=-135, Gait=0, ActionTime=0, Bounce=0, Hint=0, ClockDelta=0, Deadline=0;
     double CatchTime=0, TargetFish=0, FishWidth=0, LiveYaw=26, LiveZoom=5350;
+    double BurstLife=0;
+    int BurstKind=0, BurstItem=-1, BurstQty=0;
+    FIntPoint BurstAt=FIntPoint::ZeroValue;
     int Seen=-1, Choice=0;
     FVector2D Cursor=FVector2D::ZeroVector, Cam=FVector2D::ZeroVector, OldP=FVector2D::ZeroVector;
     FVector2D Point=FVector2D::ZeroVector, Offset=FVector2D::ZeroVector;
@@ -71,13 +74,12 @@ public:
     double Bobber()const;
     void Reel();
     void Sfx(int I);
+    void Pulse(FIntPoint At,int Kind,int Item,int Amount);
     bool ClickGame(double X,double Y);
     bool Release();
     void OnNotice();
-    bool Simulating()const {return IsPlaying&&Page==EPage::Play&&Speed>0;}
+    bool Simulating()const {return IsPlaying&&(Page==EPage::Play||Page==EPage::Fishing)&&Speed>0;}
     bool Planning()const {return Page==EPage::Plan;}
     int BuildCode()const{return Remove?-2:Zone>=0?100+Zone:Plan;}
     FString SlotName(int Index)const;
 };
-
-

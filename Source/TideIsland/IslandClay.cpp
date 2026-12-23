@@ -11,7 +11,10 @@ void Batch::Bake(UProceduralMeshComponent* Target,UMaterialInterface* Mat,int Se
 {
     Target->SetCastShadow(Shadows);
     if(Pos.IsEmpty()){Target->ClearMeshSection(Section);return;}
-    Target->CreateMeshSection(Section,Pos,Ind,Nrm,UV,Col,Tangents,false);
+    auto* Existing=Target->GetProcMeshSection(Section);
+    if(Deform&&Existing&&Existing->ProcVertexBuffer.Num()==Pos.Num()&&Existing->ProcIndexBuffer.Num()==Ind.Num())
+        Target->UpdateMeshSection(Section,Pos,Nrm,UV,Col,Tangents);
+    else Target->CreateMeshSection(Section,Pos,Ind,Nrm,UV,Col,Tangents,false);
     Target->SetMaterial(Section,Mat);
 }
 void Batch::Set(V At,double Yaw,double Scale)
@@ -85,7 +88,14 @@ void Batch::Tube(V A,V B,double R0,double R1,C K,int Steps,bool Cap)
         V A1=A+R0*U,B1=A+R0*T,A2=B+R1*U,B2=B+R1*T;
         if(R1<=.01) Tri(A1,B1,B,K);
         else if(R0<=.01)Tri(A,B2,A2,K);
-        else Quad(A1,B1,B2,A2,K);
+        else
+        {
+            const double Slope=(R0-R1)/(B-A).Size();
+            const V N0=(U+Axis*Slope).GetSafeNormal(),N1=(T+Axis*Slope).GetSafeNormal();
+            const int Index=Vertex(A1,N0,K,{double(i)/Steps,0});
+            Vertex(B1,N1,K,{double(i+1)/Steps,0});Vertex(B2,N1,K,{double(i+1)/Steps,1});Vertex(A2,N0,K,{double(i)/Steps,1});
+            TriangleIndex(Index,Index+1,Index+2);TriangleIndex(Index,Index+2,Index+3);
+        }
         if(Cap)
         {
             if(R0>.01)Tri(A,B1,A1,Shade(K,.9));
@@ -131,5 +141,3 @@ void Batch::Ring(V At,double R,double W,C K,int Steps,double StartA,double EndA)
     }
 }
 }
-
-

@@ -2,6 +2,12 @@
 
 namespace Tide
 {
+static int IncomingStock(const FTISession& State,int Island)
+{
+    int Quantity=0;
+    for(const auto& Cargo:State.Cargo)if(Cargo.To==Island)Quantity+=Cargo.Qty;
+    return Quantity;
+}
 void FSim::Change(int Category,int Amount)
 {
     check(S.Today.Flow.IsValidIndex(Category));
@@ -54,7 +60,7 @@ bool FSim::PurchaseTool(int Which)
     const int Prices[]={140,150,130,180,250,580};
     int Fee=Prices[Which]*(1+T);
     if(!CanPay(Fee))return false;
-    Change(Costs,-Fee);
+    Change(Construction,-Fee);
     ++T;
     Award(6);
     Report(FString::Printf(TEXT("升级完成  ·  等级 %d  ·  支出 %d 元"),T,Fee));
@@ -87,7 +93,7 @@ void FSim::RefreshPrices(FTILand& L)
     }
 }
 int FSim::Price(int I)const{return Here().Prices.IsValidIndex(I)?Here().Prices[I]:0;}
-int FSim::Ask(int I)const{return I>=GrainSeed?Price(I):FMath::Max(Price(I)*15/10+1,Goods[I].Price*13/10);}
+int FSim::Ask(int I)const{return I<0||I>=CountItems?0:I>=GrainSeed?Price(I):FMath::Max(Price(I)*15/10+1,Goods[I].Price*13/10);}
 bool FSim::CanHold(int I,int N)const
 {
     return I>=0&&I<CountItems&&N>0&&N<=10000&&(I>=GrainSeed?S.Pack[I]+N<=999:S.BagSize()+N<=S.StockMax());
@@ -101,7 +107,7 @@ bool FSim::Has(int I,int N)const{return S.Pack.IsValidIndex(I)&&N>0&&S.Pack[I]>=
 bool FSim::Use(int I,int N){if(!Has(I,N))return false;S.Pack[I]-=N;return true;}
 void FSim::Pickup(int I,int N,FTILand& L)
 {
-    if(!CanHold(I,N)&&L.StockTotal()+N<=L.StockCap())
+    if(!CanHold(I,N)&&L.StockTotal()+IncomingStock(S,L.Id)+N<=L.StockCap())
     {
         L.Stocks[I]+=N;S.Discoveries[I]=1;Report(TEXT("背包已满，礼物送到了岛仓"));
     }
@@ -137,7 +143,7 @@ bool FSim::Transfer(int I,int N,bool Deposit)
     if(Deposit)
     {
         if(!Has(I,N))return Fail(TEXT("随身携带的数量不足"));
-        if(L.StockTotal()+N>L.StockCap())return Fail(TEXT("岛仓空间不足，升级仓库后再试"));
+        if(L.StockTotal()+IncomingStock(S,L.Id)+N>L.StockCap())return Fail(TEXT("岛仓空间不足，已为在途货物预留仓位"));
         Use(I,N);L.Stocks[I]+=N;
     }
     else
@@ -167,10 +173,16 @@ void FSim::RefreshOrders()
         auto& O=S.Orders.AddDefaulted_GetRef();
         static const int Basics[]={Bread,Carrot,Tomato,Rock,Berry,Shell,Grain,Timber,Fish,Juice};
         O.Good=S.Day<6?Basics[Roll(10)]:Roll(GrainSeed);
+        const bool Seasonal=S.Day>=15&&Roll(100)<65;
+        if(Seasonal)
+        {
+            static const int Demand[4][6]={{Grain,Carrot,Honey,Cloth,Bread,Egg},{Tomato,Melon,Juice,Fish,Sandwich,Cheese},{Pumpkin,Pie,Preserve,Berry,Cloth,Honey},{Bread,Stew,Cheese,Cloth,Preserve,Honey}};
+            O.Good=Demand[S.Season()][Roll(6)];
+        }
         if(O.Good==Pearl&&S.Level<5)O.Good=Shell;
-        O.Qty=Goods[O.Good].Price>60?1+Roll(2):3+Roll(5);
+        O.Qty=Seasonal?(Goods[O.Good].Price>60?3+Roll(4):8+Roll(9)):(Goods[O.Good].Price>60?1+Roll(2):3+Roll(5));
         O.Who=Names[Roll(32)];
-        O.Due=S.Day+2+Roll(4);
+        O.Due=S.Day+(Seasonal?3:2)+Roll(4);
         O.Pay=Goods[O.Good].Price*O.Qty*(142+Roll(34))/100;
     }
 }

@@ -2,6 +2,7 @@
 #include "CoastalScene.h"
 #include "HarborHUD.h"
 #include "IslandSound.h"
+#include "IslandPerformance.h"
 #include "TideIsland.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -37,13 +38,20 @@ AIslandCaptain::AIslandCaptain()
     Lens->PostProcessSettings.bOverride_VignetteIntensity=true;
     Lens->PostProcessSettings.VignetteIntensity=.22f;
     Lens->PostProcessSettings.bOverride_BloomIntensity=true;
-    Lens->PostProcessSettings.BloomIntensity=.18f;
+    Lens->PostProcessSettings.BloomIntensity=.13f;
+    Lens->PostProcessSettings.bOverride_AmbientOcclusionIntensity=true;
+    Lens->PostProcessSettings.AmbientOcclusionIntensity=.74f;
+    Lens->PostProcessSettings.bOverride_AmbientOcclusionRadius=true;
+    Lens->PostProcessSettings.AmbientOcclusionRadius=115.f;
+    Lens->PostProcessSettings.bOverride_ColorSaturation=true;
+    Lens->PostProcessSettings.ColorSaturation=FVector4(.97f,.98f,1.f,1.f);
 }
 void AIslandCaptain::BeginPlay()
 {
     Super::BeginPlay();
     Demo=FParse::Value(FCommandLine::Get(),TEXT("TideCapture="),CaptureMode);
     Testing=FParse::Param(FCommandLine::Get(),TEXT("TideVerify"));
+    int PerformanceFrames=0;Reviewing=FParse::Value(FCommandLine::Get(),TEXT("TidePerformance="),PerformanceFrames);
     if(auto* PC=GetWorld()->GetFirstPlayerController())
     {
         PC->bShowMouseCursor=true;
@@ -67,13 +75,13 @@ void AIslandCaptain::BeginPlay()
 }
 void AIslandCaptain::EndPlay(const EEndPlayReason::Type Reason)
 {
-    if(IsPlaying&&!Testing&&!Demo&&Reason!=EEndPlayReason::EndPlayInEditor)Game.Save(SlotName(3));
+    if(IsPlaying&&!Testing&&!Demo&&!Reviewing&&Reason!=EEndPlayReason::EndPlayInEditor)Game.Save(SlotName(3));
     if(Audio)Audio->Stop();
     Super::EndPlay(Reason);
 }
 void AIslandCaptain::SetPrefs(bool Write)
 {
-    if(Testing||Demo)return;
+    if(Testing||Demo||Reviewing)return;
     FString File=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("TideOptions.ini"));
     auto Int=[&](const TCHAR* Key,int& Value,int Lo,int Hi){
         if(Write)GConfig->SetInt(TEXT("Tide"),Key,Value,File);
@@ -107,15 +115,17 @@ void AIslandCaptain::Tick(float Dt)
     if(Page==EPage::Play||!IsPlaying||Page==EPage::Postcard)Ambient+=Dt;
     Hint=FMath::Max(0.,Hint-Dt);
     ActionTime=FMath::Max(0.,ActionTime-Dt);
+    BurstLife=FMath::Max(0.,BurstLife-Dt);
     Bounce=FMath::Max(0.,Bounce-Dt);
     MouseOK=Pointer();
     if(!Demo&&!Testing) HandleInput(Dt);
-    if(Page==EPage::Play)UpdateGame(Dt);
+    if(Page==EPage::Play||Page==EPage::Fishing)UpdateGame(Dt);
     if(Demo||Testing)UpdateTest(Dt);
     PositionCamera(Dt);
     OnNotice();
     Scene->Sync(*this,Dt);
     if(Audio)Audio->Update(*this,Dt);
+    Tide::ReviewPerformance(*this,Dt);
 }
 void AIslandCaptain::UpdateGame(float Dt)
 {
@@ -135,7 +145,7 @@ void AIslandCaptain::Advance(int Minutes)
     {
         Game.NewDay=false;
         ClockDelta=0;
-        if(!Testing&&!Demo)Game.Save(SlotName(3));
+        if(!Testing&&!Demo&&!Reviewing)Game.Save(SlotName(3));
         Show(Game.S.Insolvent?EPage::Failure:EPage::Closing);
         Sfx(12);
     }
@@ -161,7 +171,7 @@ void AIslandCaptain::PositionCamera(float Dt,bool Snap)
     {
         Target=Offset;Zoom=FMath::Clamp(Zoom*1.34,4900.,17500.);Pitch=-59.;
     }
-    else if(Page==EPage::Chat||Page==EPage::Person||Page==EPage::Project)
+    else if(Page==EPage::Chat||Page==EPage::Person||Page==EPage::StoryReward||Page==EPage::Project)
     {
         if(Page==EPage::Project){if(auto* B=Game.Here().ById(Focus))Target=Pt(B->Cell);}
         else if(auto* R=Game.Here().Person(Focus))Target=R->Position;
@@ -201,7 +211,7 @@ bool AIslandCaptain::Pointer()
 }
 void AIslandCaptain::StartNew()
 {
-    Game.StartGame(Difficulty,(Demo||Testing)?173:FMath::RandRange(1,10000000),Heritage);
+    Game.StartGame(Difficulty,(Demo||Testing||Reviewing)?173:FMath::RandRange(1,10000000),Heritage);
     Game.S.Hair=Hair;Game.S.Color=Coat;Game.S.Hat=Hat;
     IsPlaying=true;Crossed=false;Speed=1;ClockDelta=0;Heading=-135.;Style=0;Plan=Road;Rotate=0;Zone=-1;Remove=false;
     FirstRun=ShowGuide&&!Demo&&!Testing;
@@ -211,7 +221,7 @@ void AIslandCaptain::StartNew()
 FString AIslandCaptain::SlotName(int Index)const
 {
     const TCHAR* Slots[]={TEXT("Tide_A"),TEXT("Tide_B"),TEXT("Tide_C"),TEXT("Tide_Auto"),TEXT("Tide_Quick")};
-    return (Demo||Testing)?FString::Printf(TEXT("TideQA_%d"),Index):FString(Slots[FMath::Clamp(Index,0,4)]);
+    return (Demo||Testing||Reviewing)?FString::Printf(TEXT("TideQA_%d"),Index):FString(Slots[FMath::Clamp(Index,0,4)]);
 }
 void AIslandCaptain::Save(int Which)
 {
@@ -236,7 +246,3 @@ void AIslandCaptain::BeginTrip(int I)
 {
     if(Game.Travel(I)){Show(EPage::Play);PositionCamera(0,true);Sfx(11);}
 }
-
-
-
-
