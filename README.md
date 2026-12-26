@@ -46,11 +46,9 @@
 - **海**：每 14 天一次大潮，一年比一年高。海堤和红树林挡得住，珊瑚白了游客就不来
 - **热闹**：八个节日，国家队打太平洋杯，拍照发邮票，内阁群里十个人天天吵，每隔几天有人找上门要你拿主意
 
-规则全写在 `Design\GameDesign.md`。
-
 ## 一起开发
 
-人和 agent 都从 `dev` 分支拉自己的分支，一次做一块，编译和测试过了再合并。规矩、命令和注意事项全在 `AGENTS.md`，动手前先看它。
+从 `dev` 拉自己的分支，编译和测试过了再合并。命令见 `AGENTS.md`。
 
 ## 文件都在哪儿
 
@@ -59,7 +57,7 @@
 | `Source\TideIsland` | 全部代码。`Island*` 是规则和世界，`Harbor*` 是界面 |
 | `Content` | 材质、界面贴图、字体、声音 |
 | `Scripts` | 做材质、贴图、字体、声音的脚本。`Scripts\Dev` 是编译、测试、截图、打包的工具 |
-| `Design` | 设计文档。先看 `GameDesign.md`，写文案看 `CopyGuide.md`，做画面看 `ArtBible.md` |
+| `Design` | 经济参数的出处 |
 | `Saved\SaveGames` | 存档。`Saved\Photos` 是拍的照片 |
 
 ## 声音和字体
