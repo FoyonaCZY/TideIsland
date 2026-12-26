@@ -1,0 +1,3197 @@
+{
+ "dataset": {
+  "title": "FSD50K 1.0",
+  "authors": [
+   "Eduardo Fonseca",
+   "Xavier Favory",
+   "Jordi Pons",
+   "Frederic Font",
+   "Xavier Serra"
+  ],
+  "publisher": "Music Technology Group, Universitat Pompeu Fabra, Barcelona",
+  "page": "https://zenodo.org/records/4060432",
+  "doi": "10.5281/zenodo.4060432",
+  "paper": "https://arxiv.org/abs/2010.00475",
+  "collection_license": "CC BY 4.0",
+  "clip_license": "Clip by clip in dev_clips_info_FSD50K.json and eval_clips_info_FSD50K.json. Only clips whose own entry says CC0 1.0 are used here.",
+  "metadata_archive": {
+   "file": "FSD50K.metadata.zip",
+   "md5_on_the_record_page": "b9ea0c829a411c1d42adb9da539ed237",
+   "sha256": "9a738e032546f9a2c6e3d04566928d04a65fb79b422cc9d78bb781723537bd19"
+  },
+  "evidence": [
+   "Licenses/FSD50K_zenodo_record.html",
+   "Licenses/FSD50K_README.md",
+   "Licenses/FSD50K_clips.json"
+  ],
+  "read_utc": "2026-12-25"
+ },
+ "clips": {
+  "13957": {
+   "entry": {
+    "title": "5.wav",
+    "description": "Basket ball on wood",
+    "tags": [
+     "hit",
+     "mid",
+     "object",
+     "snap",
+     "tap"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "adcbicycle"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 30478,
+   "crc32": "8d1277db",
+   "official_member": "FSD50K.dev_audio/13957.wav",
+   "sha256": "2b6e0c9e69ef99b8d6dba2a59aabbdbf372f3cf8744d55ee106bbfb7e7a09817"
+  },
+  "17057": {
+   "entry": {
+    "title": "single_thunder_clap.wav",
+    "description": "A single thunder clap and rain which is clean with slight distortion just over peak level. - Recorded with a high quality mic direct to computer.",
+    "tags": [
+     "field-recording",
+     "lightning",
+     "nature",
+     "rain",
+     "storm",
+     "thunder",
+     "thunder-storm",
+     "weather"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "SpeedY"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 1937550,
+   "crc32": "e4ddc107",
+   "official_member": "FSD50K.dev_audio/17057.wav",
+   "sha256": "5741f99f6da1bf8e36313ebcbcd4b8b296c06ad8764a83bea6c9cda1a99ba52e"
+  },
+  "21733": {
+   "entry": {
+    "title": "sudden_thunder.aif",
+    "description": "Let me join 'thunder club.'  Gray sky suddenly turned to be wild, and began to roar. I hastily connected a mic (AE5100) into FR-2, and recorded it. By the way, sound of thunder is one of the most difficult sources of all, I guess.",
+    "tags": [
+     "rain",
+     "roar",
+     "storm",
+     "thunder",
+     "weather"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Heigh-hoo"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 982278,
+   "crc32": "ddd87a35",
+   "official_member": "FSD50K.eval_audio/21733.wav",
+   "sha256": "56eb64fbd2ef690f20db8a35ef23beb6d467600de5c65a2c0c9359b648fddd8b"
+  },
+  "31632": {
+   "entry": {
+    "title": "handblender1.wav",
+    "description": "Handheld electric blender.",
+    "tags": [
+     "blender",
+     "electric",
+     "mixer"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "UncleSigmund"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 430054,
+   "crc32": "b6cb9e5a",
+   "official_member": "FSD50K.eval_audio/31632.wav",
+   "sha256": "a1804b0940410f62854aef62afdacba9d296c1e1459108d4e578d22f42c34e16"
+  },
+  "40719": {
+   "entry": {
+    "title": "200 people applause 2.mp3",
+    "description": "some 200 people applause, close perspective, 42s",
+    "tags": [
+     "applause",
+     "clapping"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "jaava73"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 1536846,
+   "crc32": "f04500c3",
+   "official_member": "FSD50K.eval_audio/40719.wav",
+   "sha256": "4edf81b3c67838717e4e36aeca5c0ade756fbc32f499a34711be829854caf1e0"
+  },
+  "61059": {
+   "entry": {
+    "title": "350d shutter.wav",
+    "description": "Shutter sound of Canon 350D (Rebel xt)\nRecorded with Zoom H2 recorder",
+    "tags": [
+     "350d",
+     "camera",
+     "h2",
+     "shutter"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "xef6"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 39892,
+   "crc32": "bb1182e5",
+   "official_member": "FSD50K.dev_audio/61059.wav",
+   "sha256": "3d079651b6b12c5aa3e202ba6e123b6de609f8990a528888e0ace761a862b570"
+  },
+  "75543": {
+   "entry": {
+    "title": "swish Bamboo pole w insect net 11.wav",
+    "description": "Swinging the pole. Stereo recording made with Tascam DR-100.",
+    "tags": [
+     "fast",
+     "fx",
+     "post",
+     "swish"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "ra_gun"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 35602,
+   "crc32": "09f53627",
+   "official_member": "FSD50K.dev_audio/75543.wav",
+   "sha256": "a6b2b2edaa4d5eaae943e549a21f6dfb917408d2ec0138bb1e67f3b32e07a9cb"
+  },
+  "82117": {
+   "entry": {
+    "title": "Balloon-Burst-05-edit.wav",
+    "description": "Balloon popping. Recorded with Zoom H4",
+    "tags": [
+     "balloon",
+     "burst",
+     "pop"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Gniffelbaf"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 154016,
+   "crc32": "399a21ab",
+   "official_member": "FSD50K.dev_audio/82117.wav",
+   "sha256": "2d12b9c755266afb7a988b7927a48a9656f2eb438acd07893801dd815e082263"
+  },
+  "82800": {
+   "entry": {
+    "title": "short cheering burst.aif",
+    "description": "recording of a short burst of cheering",
+    "tags": [
+     "burst",
+     "cheer",
+     "cheering",
+     "clapping",
+     "excitement",
+     "surprise",
+     "yelling"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "payattention"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 970278,
+   "crc32": "56ef5610",
+   "official_member": "FSD50K.dev_audio/82800.wav",
+   "sha256": "f8e23c30d0122cf17c7f3e09e4f938e0f0b7bde2b9f880fd4d9c1b52b554e7cc"
+  },
+  "83704": {
+   "entry": {
+    "title": "vibrating phone on table.wav",
+    "description": "A mono recording of a cell phone vibrating on a wooden table.  ",
+    "tags": [
+     "call",
+     "cell-phone",
+     "receive",
+     "table",
+     "text",
+     "vibrate"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "GallerShades"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 143438,
+   "crc32": "45806ee9",
+   "official_member": "FSD50K.dev_audio/83704.wav",
+   "sha256": "2878e36ba7c342c07b71fa34f91a9dd936628f09ec2a169d426ebacb4c41d5db"
+  },
+  "84359": {
+   "entry": {
+    "title": "children distant.wav",
+    "description": "Distant outdoor recording of children playing. The hum of nearby buildings is in the background.",
+    "tags": [
+     "children",
+     "fun",
+     "outside",
+     "playground",
+     "playing",
+     "screams"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "cognito perceptu"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 1947768,
+   "crc32": "04ce9145",
+   "official_member": "FSD50K.eval_audio/84359.wav",
+   "sha256": "8c1e9118b4f13f7c4fb6431ace9bea6319f63a66fc4c4ce8b02c40932dbe7470"
+  },
+  "95741": {
+   "entry": {
+    "title": "soda in ice.wav",
+    "description": "Pouring a drink/soda into a glass cup",
+    "tags": [
+     "carbonation",
+     "clinking",
+     "drink",
+     "fizz",
+     "fizzing",
+     "glass",
+     "ice",
+     "liquid",
+     "pouring",
+     "soda"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "makemebad"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 1535464,
+   "crc32": "59eaeaf5",
+   "official_member": "FSD50K.dev_audio/95741.wav",
+   "sha256": "50534a09f995c937cf01a6c67ec5cca92ad488347165b0106095b2940aa36a25"
+  },
+  "99630": {
+   "entry": {
+    "title": "foghorn.wav",
+    "description": "A fog horn in San Francisco Ca. USA 2010",
+    "tags": [
+     "ambient",
+     "beach",
+     "boats",
+     "coast",
+     "dark",
+     "field-recording",
+     "film-noir",
+     "fog",
+     "fog-horn",
+     "horn",
+     "mysterious",
+     "mystery",
+     "ocean",
+     "purist",
+     "san-francisco",
+     "warning"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "tec studios"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 705678,
+   "crc32": "d7fa17f5",
+   "official_member": "FSD50K.dev_audio/99630.wav",
+   "sha256": "23d7dcbfb77ded868e876197879fdca6c8b1cd40eb7b09dbce990b1736d280b2"
+  },
+  "104003": {
+   "entry": {
+    "title": "Wood_Metal_Chain_Smash_Hall.aif",
+    "description": "A plank falling on the floor in a pretty big empty basement at our school (HKU - KMT, Hilversum, Netherlands), with a chain sound afterwards. Recorded in Stereo (XY) with Rode NT4 in Zoom H4.",
+    "tags": [
+     "chain",
+     "church",
+     "falling",
+     "hall",
+     "hit",
+     "metal",
+     "plank",
+     "smash",
+     "wood",
+     "wooden"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "RutgerMuller"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 308778,
+   "crc32": "43040c8a",
+   "official_member": "FSD50K.dev_audio/104003.wav",
+   "sha256": "133a4ac088db44a8409eb29211022ec4fe17c351c595627c043aa7478aa5d4e8"
+  },
+  "106130": {
+   "entry": {
+    "title": "leafpilehit.wav",
+    "description": "Rustling a small pile of leaves with my foot.",
+    "tags": [
+     "dig",
+     "digging",
+     "impact",
+     "leaf",
+     "leaves",
+     "outdoors",
+     "rustle",
+     "rustling"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "j1987"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 102862,
+   "crc32": "894970cf",
+   "official_member": "FSD50K.dev_audio/106130.wav",
+   "sha256": "055c8b3445c116ec2bbbc03e8a14b365793f85391d5220e7145c61bc235af070"
+  },
+  "110011": {
+   "entry": {
+    "title": "cat meow",
+    "description": "my hungry cat meowing",
+    "tags": [
+     "cat",
+     "meow",
+     "meowing"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "tuberatanka"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 136304,
+   "crc32": "0f3d1496",
+   "official_member": "FSD50K.dev_audio/110011.wav",
+   "sha256": "2a4a06e7dc01067a8ba66cf44c6e506da4c2d56ad1a96f638547cd2490df8d5e"
+  },
+  "112813": {
+   "entry": {
+    "title": "JM_MISC_Coin 01 - Falling from Machine.wav",
+    "description": "Coin falling from a Coca-Cola bottle machine",
+    "tags": [
+     "coin",
+     "machine"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Julien Matthey"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 262302,
+   "crc32": "365145a0",
+   "official_member": "FSD50K.eval_audio/112813.wav",
+   "sha256": "0e36ba9023a7c9c23e84074fd9d84ad81ed455ce65c1031e4c892e2205538ce4"
+  },
+  "118978": {
+   "entry": {
+    "title": "Windchimes 1.wav",
+    "description": "Windchimes",
+    "tags": [
+     "windchimes"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "esperri"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 1999914,
+   "crc32": "40475d6b",
+   "official_member": "FSD50K.dev_audio/118978.wav",
+   "sha256": "a0e6d6a231a299481eff1da73e717ed02c6a36445b60ec6e3a62fd3b6decc67b"
+  },
+  "119094": {
+   "entry": {
+    "title": "Packing tape; quick_1-2.aif",
+    "description": "Sound of packing tape being pulled out. Arts and crafts. Part of Intermediate Sound project. ",
+    "tags": [
+     "packing",
+     "quick",
+     "tape"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "domrodrig"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 161940,
+   "crc32": "7774141a",
+   "official_member": "FSD50K.eval_audio/119094.wav",
+   "sha256": "45e85a7e931648777c5eb6d786813877b7f35fce25db542d8338c2f21944594c"
+  },
+  "119441": {
+   "entry": {
+    "title": "Coins on Table B.wav",
+    "description": "Setting down change on a hardwood surface.",
+    "tags": [
+     "change",
+     "money"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "lmbubec"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 70638,
+   "crc32": "f1f0f770",
+   "official_member": "FSD50K.eval_audio/119441.wav",
+   "sha256": "98d622cc9d282a85825190d3284ab760b8282aefed11704773c9947c4585d27f"
+  },
+  "133048": {
+   "entry": {
+    "title": "sewing machine.wav",
+    "description": "Close record of sewing machine",
+    "tags": [
+     "machine",
+     "close",
+     "sewing"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "temawas"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 2348190,
+   "crc32": "13f22bf4",
+   "official_member": "FSD50K.dev_audio/133048.wav",
+   "sha256": "851b3c2d293788809a19070943be24ab83718710d504de40274e5384d6e3b26b"
+  },
+  "134059": {
+   "entry": {
+    "title": "Signature Writing Pencil",
+    "description": "I recorded me writing my signature on my Zoom H2. Comment for suggestions.",
+    "tags": [
+     "pencil",
+     "lead",
+     "fast",
+     "writing",
+     "graphite",
+     "signature"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "yzhamua"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 375630,
+   "crc32": "93d42e88",
+   "official_member": "FSD50K.eval_audio/134059.wav",
+   "sha256": "2e0ed3ec65c16bca11e03e7648be0ff055c024b1b9f04abdb3f7e165f63d34f6"
+  },
+  "138044": {
+   "entry": {
+    "title": "Cat_meow_once.wav",
+    "description": "a very adorable high-pitched cat meow taken for fun",
+    "tags": [
+     "meow",
+     "high-pitched",
+     "cat"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "daboy291"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 106026,
+   "crc32": "959a10ef",
+   "official_member": "FSD50K.dev_audio/138044.wav",
+   "sha256": "3b83e6e7438afeb31aec0457fc5962c0920a87f5d071ec3865602113fd656ad8"
+  },
+  "138113": {
+   "entry": {
+    "title": "Small Crowd Applause 1",
+    "description": "A small crowd or party of people clapping in an open room.",
+    "tags": [
+     "clapping",
+     "applause",
+     "crowd"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "snakebarney"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 691670,
+   "crc32": "6ccc1580",
+   "official_member": "FSD50K.dev_audio/138113.wav",
+   "sha256": "1fad3e57d2c9cc54b22940585e0a5e0599380c2cecfcd1580fbd23b44e0b8e04"
+  },
+  "139972": {
+   "entry": {
+    "title": "Crowd.Yay.Applause.25ppl.Short.wav",
+    "description": "Fairly dry though recorded in doors. Approximately 25 people cheering and a bit of applause. Mixed Gender. Recorded on a Zoom h4. Short in Length",
+    "tags": [
+     "dry",
+     "yay",
+     "applause",
+     "crowd",
+     "25-people",
+     "cheers",
+     "small-crowd"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "jessepash"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 654876,
+   "crc32": "35922328",
+   "official_member": "FSD50K.dev_audio/139972.wav",
+   "sha256": "a139427e032a693c6ca8acc6489ba05d8f16c3deac355e400a21057ab8cc53f5"
+  },
+  "140710": {
+   "entry": {
+    "title": "rope firecracker",
+    "description": "Lighting and setting off a \"rope firecracker\"",
+    "tags": [
+     "stereo",
+     "field-recording",
+     "crackle",
+     "firecracker",
+     "pop",
+     "fuse",
+     "lighter",
+     "firework"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "j1987"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 1216994,
+   "crc32": "51b45a86",
+   "official_member": "FSD50K.dev_audio/140710.wav",
+   "sha256": "5810fc049f01ae97ec49a437eb00d66a145f1d480b6ecda9c3f14a49611107bf"
+  },
+  "140717": {
+   "entry": {
+    "title": "Firework Cluster",
+    "description": "Setting off a cluster type firecracker",
+    "tags": [
+     "stereo",
+     "field-recording",
+     "sparks",
+     "crackle",
+     "pop",
+     "cluster",
+     "firework"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "j1987"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 90740,
+   "crc32": "76d548e0",
+   "official_member": "FSD50K.dev_audio/140717.wav",
+   "sha256": "ff3e1f61eadc17089925536be1fe4979fcec8997386e2ea98e9a19ce398fc58e"
+  },
+  "140725": {
+   "entry": {
+    "title": "whistlingrocket_3.wav",
+    "description": "Setting of a small whistling rocket firework",
+    "tags": [
+     "stereo",
+     "field-recording",
+     "rocket",
+     "pop",
+     "whistle",
+     "firework"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "j1987"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 187918,
+   "crc32": "a53f86bf",
+   "official_member": "FSD50K.dev_audio/140725.wav",
+   "sha256": "2609b99591306e1673b6de00b02acc3a161bf18fe8843fc8d6765cb362b4554f"
+  },
+  "146977": {
+   "entry": {
+    "title": "Desk Thud.wav",
+    "description": "A recording of a desk being dropped from a short height.  Recorded for an effect for a school project.",
+    "tags": [
+     "drop",
+     "room",
+     "indoor",
+     "thump",
+     "table",
+     "thud"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "JWMalahy"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 59470,
+   "crc32": "4fa97208",
+   "official_member": "FSD50K.dev_audio/146977.wav",
+   "sha256": "6b90671875c00c142a485b4c9efa1b3150062c1f2f7a8eb647c11778caa2bb55"
+  },
+  "148155": {
+   "entry": {
+    "title": "Birdsong at Equity Road, Leicester 29.04.11.wav",
+    "description": "One early morning I heard some birds singing on the roof of my old house on Equity Road, Leicester. I got outside just in time to catch this chap before he flew away. Such a beautiful call. \r\n\r\nFor more information about the sounds and project please visit <a href=\"http://leicestersoundmap.blogspot.com/\" rel=\"nofollow\">http://leicestersoundmap.blogspot.com/</a>\r\n\r\np.s. if you happen to the recognise the species of bird then please let me know in the comments. ",
+    "tags": [
+     "field-recording",
+     "soundwalk",
+     "leicester",
+     "soundmap",
+     "bird",
+     "birdsong"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "LeicesterSoundmap"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 1287682,
+   "crc32": "bd5e0a7f",
+   "official_member": "FSD50K.dev_audio/148155.wav",
+   "sha256": "20bd7dc80670f75f74f28f632e6116c927426fa96a7cf231d5ae74b474aea021"
+  },
+  "148317": {
+   "entry": {
+    "title": "Medium Splash 1.aif",
+    "description": "One-shot recording of a medium sized splash.  Recorded with Zoom H4n's on-board stereo mics.\r\n\r\nI hope you enjoy this sound! Let me know what you think!  Constructive criticism is always welcome!",
+    "tags": [
+     "one-shot",
+     "h4n",
+     "lake",
+     "zoom",
+     "water",
+     "outside",
+     "splash",
+     "outdoors",
+     "pond"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "timgormly"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 208588,
+   "crc32": "60949011",
+   "official_member": "FSD50K.eval_audio/148317.wav",
+   "sha256": "34540bce680fa17f94dc63e50f8ebe65ee9e871693b8082f1779feb3c80d2c2e"
+  },
+  "149899": {
+   "entry": {
+    "title": "box crash.mp3",
+    "description": "A big box of stuff falling to the ground.",
+    "tags": [
+     "box",
+     "smash",
+     "crash",
+     "box-falls",
+     "bang",
+     "box-crash",
+     "thump"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "animationIsaac"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 213070,
+   "crc32": "d11222a4",
+   "official_member": "FSD50K.dev_audio/149899.wav",
+   "sha256": "8711469787395f4195e991efe991bb97fb7c32490374dbd20dda3748abf7e074"
+  },
+  "154410": {
+   "entry": {
+    "title": "Coins Dropping_1-2.aif",
+    "description": "Coins being dropped on top of each other",
+    "tags": [
+     "tlin",
+     "drop",
+     "coins"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "lucaslara"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 423126,
+   "crc32": "20fde575",
+   "official_member": "FSD50K.eval_audio/154410.wav",
+   "sha256": "ef65d4de7bfd3f1667dd70566d8b892c39f980922710962d1f6a5fb21f6add57"
+  },
+  "154465": {
+   "entry": {
+    "title": "Hammering on Wood_1-2.aif",
+    "description": "A steel hammer going against an wooden pillar",
+    "tags": [
+     "knock",
+     "wood",
+     "hammer",
+     "loud",
+     "thump"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "lucaslara"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 470950,
+   "crc32": "8a8370c9",
+   "official_member": "FSD50K.eval_audio/154465.wav",
+   "sha256": "4e6f768ff43bab0511e67d78470fa8246382b3e0eebcbfaa101153d42f97e5d1"
+  },
+  "156969": {
+   "entry": {
+    "title": "fountain",
+    "description": "Small fountain in Lisbon.",
+    "tags": [
+     "water",
+     "fountain",
+     "stream"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "martats"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 2540366,
+   "crc32": "86494fa9",
+   "official_member": "FSD50K.dev_audio/156969.wav",
+   "sha256": "bfc9cf68355a484a56bbba049ac3e951a5ed42ff892c3562bc20076f737b4cfa"
+  },
+  "156996": {
+   "entry": {
+    "title": "Freewheel clicks.wav",
+    "description": "A sample from a bicycle freewheel in action, focusing primarily on the metallic clicking sound of the pawl and ratchet mechanism.",
+    "tags": [
+     "pawl",
+     "metallic-clicks",
+     "ratchet",
+     "freewheel",
+     "bicycle",
+     "clicks"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "donkpow"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 1585090,
+   "crc32": "132c4d02",
+   "official_member": "FSD50K.eval_audio/156996.wav",
+   "sha256": "e59c4da73d218b99d62dac3661ba6cffb94c6359e65336a001d45eb6679a7a15"
+  },
+  "157916": {
+   "entry": {
+    "title": "Keys jangling then dropped.wav",
+    "description": "Keys jingling then dropped, some slight rumbling.",
+    "tags": [
+     "jangle",
+     "keys",
+     "keyring",
+     "drop",
+     "metal",
+     "jingle"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "lolamadeus"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 1311054,
+   "crc32": "ea6cca07",
+   "official_member": "FSD50K.eval_audio/157916.wav",
+   "sha256": "2cc1e6ebbfe52886c1f276130d8fd7ca1319906c27a9bab7f60b9a0caff2480c"
+  },
+  "159645": {
+   "entry": {
+    "title": "CHAIR,_WOODEN_SQUEAKS2.wav",
+    "description": "creaky old wooden chair.  Slow it down it becomes a ship, wooden structure of some kind.",
+    "tags": [
+     "squeak",
+     "creak",
+     "chair",
+     "wood"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "rightpurdy"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 610636,
+   "crc32": "e9f0d4d0",
+   "official_member": "FSD50K.dev_audio/159645.wav",
+   "sha256": "3400e845bedae711d6eec2a2ba0d265abfc5db4c7ed0d36f75e15dfc16d0ecc2"
+  },
+  "159753": {
+   "entry": {
+    "title": "MISC_Police_Siren_Wailer_Static_001.wav",
+    "description": "Stationary perspective of an American police siren wailing.\r\n\r\nRecorded with: Fostex FR2Le, AT BP4025",
+    "tags": [
+     "cop",
+     "siren",
+     "police",
+     "cruiser",
+     "emergency",
+     "wailer"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "conleec"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 1512274,
+   "crc32": "2572d2a6",
+   "official_member": "FSD50K.dev_audio/159753.wav",
+   "sha256": "aaa1bf7a5a568900a9b79ec456726cb4be64329ee44e48c19a4144ad3a03b443"
+  },
+  "162192": {
+   "entry": {
+    "title": "coins.wav",
+    "description": "coins",
+    "tags": [
+     "money",
+     "metalic",
+     "coins",
+     "cash"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "monotraum"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 400564,
+   "crc32": "6ba5bec4",
+   "official_member": "FSD50K.eval_audio/162192.wav",
+   "sha256": "23d90ac2181c3ff685b551da929b625df48e315454267700519c0ab6488c2eac"
+  },
+  "164483": {
+   "entry": {
+    "title": "Birdsong single isolated.wav",
+    "description": "A bird chirping once",
+    "tags": [
+     "song",
+     "tweet",
+     "chirp",
+     "sing",
+     "bird",
+     "birdsong"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Adam_N"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 710088,
+   "crc32": "9d959cde",
+   "official_member": "FSD50K.dev_audio/164483.wav",
+   "sha256": "32d817a66dc15010d3415d85ed79e707c30cfea982ace3882906ce636f35473e"
+  },
+  "164591": {
+   "entry": {
+    "title": "Water splash 4.wav",
+    "description": "A stone dropping into water",
+    "tags": [
+     "water",
+     "splash",
+     "stone",
+     "drop",
+     "sploosh"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Adam_N"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 323680,
+   "crc32": "576b9102",
+   "official_member": "FSD50K.dev_audio/164591.wav",
+   "sha256": "9ebfdee3016eaf2c9781393e04ed756bc26737fb5e60ab85d7aaa03bc3ad3858"
+  },
+  "164593": {
+   "entry": {
+    "title": "Water splash 2.wav",
+    "description": "A stone dropping into water",
+    "tags": [
+     "water",
+     "splash",
+     "stone",
+     "drop",
+     "sploosh"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Adam_N"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 220014,
+   "crc32": "0c2edf82",
+   "official_member": "FSD50K.dev_audio/164593.wav",
+   "sha256": "99e099c50346a6f076381e5af554f40fff236a82f670db7b942a1fa4f7a0fa93"
+  },
+  "164595": {
+   "entry": {
+    "title": "Water splash 6.wav",
+    "description": "A stone dropping into water",
+    "tags": [
+     "water",
+     "splash",
+     "stone",
+     "drop",
+     "sploosh"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Adam_N"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 256034,
+   "crc32": "095c5258",
+   "official_member": "FSD50K.dev_audio/164595.wav",
+   "sha256": "230176d3080c807be52f7aedcb27f8d35e70bce1d2eb9cb386ce84e58db310e3"
+  },
+  "164625": {
+   "entry": {
+    "title": "Car_horn_short.wav",
+    "description": "Short burst of the horn",
+    "tags": [
+     "noise",
+     "car",
+     "angry",
+     "honk",
+     "horn",
+     "beep",
+     "traffic",
+     "loud",
+     "road"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Adam_N"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 119666,
+   "crc32": "2bbc1571",
+   "official_member": "FSD50K.dev_audio/164625.wav",
+   "sha256": "b204dfd2611089eb72f5dd4c75dbc7c5e9a44d136674b0873c6a172b92fc984f"
+  },
+  "170015": {
+   "entry": {
+    "title": "one bark of a poodle dog",
+    "description": "one bark of a poodle dog. captured with a zoom h4n.",
+    "tags": [
+     "bark",
+     "dog",
+     "poodle"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "fabiopx"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 233160,
+   "crc32": "e4517496",
+   "official_member": "FSD50K.dev_audio/170015.wav",
+   "sha256": "8ce66263ef7b5f5b3ebb82f10198ce3e4a41b9853b3874a81da4febd18ad4ca7"
+  },
+  "170421": {
+   "entry": {
+    "title": "nissan-leaf",
+    "description": "An electric car (nissan leaf) driving by passing from left to right",
+    "tags": [
+     "leaf",
+     "electric",
+     "car",
+     "nissan",
+     "driveby",
+     "vehicle",
+     "passing",
+     "ev"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Eelke"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 829038,
+   "crc32": "93bc4609",
+   "official_member": "FSD50K.dev_audio/170421.wav",
+   "sha256": "33b789d7d494755810b643c271a492a0a66cbdb2c7ed183e555c7a833b0c572f"
+  },
+  "174229": {
+   "entry": {
+    "title": "restaurant.wav",
+    "description": "Clear recording from a conference hall where a meal was being served to a crowd of about 80 people. Jumbled voices, the tink of plates and utensils. No kitchen noises and the room is carpeted, so much clearer than a regular restaurant situation.",
+    "tags": [
+     "people-talking",
+     "restaurant",
+     "field-recording",
+     "crowd",
+     "voices"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "cognito perceptu"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 1661180,
+   "crc32": "7a9894c4",
+   "official_member": "FSD50K.eval_audio/174229.wav",
+   "sha256": "f1fa34e8396558b0fabc5e6a917b097c7793f72cd97ab86d086d4067047d6766"
+  },
+  "174896": {
+   "entry": {
+    "title": "110728_01 (10) seagull.wav",
+    "description": "Various birds, mostly seagulls. Recorded from my flat window on a Sony M-10.",
+    "tags": [
+     "crows",
+     "seagull",
+     "birds",
+     "city"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "toiletrolltube"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 343966,
+   "crc32": "27ccd684",
+   "official_member": "FSD50K.dev_audio/174896.wav",
+   "sha256": "579fb2e27b233988aed4bbd6fe155a190382416ff62e5449e6bff989713ffeac"
+  },
+  "174941": {
+   "entry": {
+    "title": "Snapping Carrot.wav",
+    "description": "Recorded with Sennheiser me67 to Zoom h4n as a mono track at 24bit/48k \r\n\r\nSnapping carrots in an attempt to achieve the sound of bones breaking.\r\n",
+    "tags": [
+     "snap",
+     "break",
+     "carrots",
+     "crack"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "ABouch"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 304896,
+   "crc32": "b5eeca49",
+   "official_member": "FSD50K.eval_audio/174941.wav",
+   "sha256": "ac643590eea947a672e3fe2b121991e59eb2247377d46be0e0ce9711e83220fe"
+  },
+  "177045": {
+   "entry": {
+    "title": "Log Split",
+    "description": "Splitting a log.",
+    "tags": [
+     "cord",
+     "log",
+     "chop",
+     "wood",
+     "split",
+     "axe",
+     "ax"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Veridiansunrise"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 100214,
+   "crc32": "86223f7c",
+   "official_member": "FSD50K.eval_audio/177045.wav",
+   "sha256": "0cfac27f08b068fc40121cfe6606ba4baab7ac86e2a2cd9ebbeaca3d2464da17"
+  },
+  "178615": {
+   "entry": {
+    "title": "The Rustle of a Bush",
+    "description": "This is the sound of a bamboo being shaken lightly, originally I had meant to make the sound of a light wind but the sounds turned out too harsh. \r\n\r\nSo I ended up being able to salvage the sound of a bush being shaken or moved through. \r\n\r\nFor all those forest troopers, here you go. ",
+    "tags": [
+     "plants",
+     "rustle",
+     "nature",
+     "crops",
+     "tree",
+     "leaves",
+     "park",
+     "bush",
+     "forest",
+     "shake",
+     "bamboo"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Montacue"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 98384,
+   "crc32": "bc183741",
+   "official_member": "FSD50K.eval_audio/178615.wav",
+   "sha256": "23d2b0ffd6ec1af1521915d5723bd80137d791c43df35671d461d300f35d0634"
+  },
+  "179725": {
+   "entry": {
+    "title": "impact_drill.flac",
+    "description": "Drilling a screw through wood with an impact drill",
+    "tags": [
+     "wood",
+     "field-recording",
+     "drill"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "wjoojoo"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 379728,
+   "crc32": "9117c22c",
+   "official_member": "FSD50K.dev_audio/179725.wav",
+   "sha256": "acc8cb2b333e0b5d86ccf8be4edecfe3a7b2c535d8ac44110cb129e14abd13ac"
+  },
+  "179906": {
+   "entry": {
+    "title": "shipyard4",
+    "description": "Wind slapping rigging against ship masts.\r\n\r\nRecorded at Fambridge Yacht Haven, Essex using a Canon D550 camera.",
+    "tags": [
+     "repeat",
+     "yard",
+     "field-recording",
+     "rigging",
+     "marine",
+     "slap",
+     "boat",
+     "mast",
+     "power-tools",
+     "rhythm",
+     "yaght",
+     "ship",
+     "sea",
+     "wind"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "timsc"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 874442,
+   "crc32": "61eb4b21",
+   "official_member": "FSD50K.dev_audio/179906.wav",
+   "sha256": "1332884e8078f9f81b13598938e9fc8017904c846a0aedfee169b44d7a5ab288"
+  },
+  "181257": {
+   "entry": {
+    "title": "buttons_calculator.wav",
+    "description": "Typing on an old calculator. The sound has been close mic-ed using an akg c214 running through an focusrite saffire pro 24",
+    "tags": [
+     "office",
+     "household",
+     "button",
+     "typing",
+     "interface",
+     "click",
+     "calculator"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "CapsLok"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 1957854,
+   "crc32": "9846d3e2",
+   "official_member": "FSD50K.eval_audio/181257.wav",
+   "sha256": "80e482d0b1fcc1d334c096d3156e8397fa237e7f7f99522152d4998a3ac22f6e"
+  },
+  "181490": {
+   "entry": {
+    "title": "120110_15 hot plate, cold water (5).wav",
+    "description": "Pretty simple, dropping cold water on the hotplate of my cooker. I don't know if it is actually white noise, but it might be helpful for people searching for this kind of similar sound. Recorded with a Sony M-10.",
+    "tags": [
+     "playful",
+     "noise",
+     "cooker",
+     "hiss",
+     "hot",
+     "steam",
+     "water",
+     "heat",
+     "experiment",
+     "hotplate",
+     "fun",
+     "evaporation",
+     "white-noise",
+     "kitchen"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "toiletrolltube"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 193770,
+   "crc32": "2fa156cf",
+   "official_member": "FSD50K.dev_audio/181490.wav",
+   "sha256": "4651fd6773548392a005f0c8c0d0244f07519091cb4b536610a48bcbb5d9cd21"
+  },
+  "181716": {
+   "entry": {
+    "title": "stirring coffee.wav",
+    "description": "Stirring half and half into coffee.",
+    "tags": [
+     "stirring-cup",
+     "coffee-cup",
+     "teaspoon",
+     "stirring-coffee",
+     "stirring",
+     "teaspoon-stirring",
+     "making-coffee",
+     "coffee",
+     "cup",
+     "stir",
+     "mug",
+     "hot",
+     "spoon",
+     "tea",
+     "kitchen"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "keweldog"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 639188,
+   "crc32": "4b4aa354",
+   "official_member": "FSD50K.dev_audio/181716.wav",
+   "sha256": "7a354f594cedd8fdb8e354b5823e55804ca150abf266f0a751537859d8eda489"
+  },
+  "184623": {
+   "entry": {
+    "title": "Ambulance Siren",
+    "description": "Ambulance car passing by. Recorded with CanonLegria camcorder.",
+    "tags": [
+     "siren",
+     "police",
+     "emergency",
+     "traffic",
+     "ambulance",
+     "transport",
+     "canonlegia"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "LanDub"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 1679438,
+   "crc32": "be8fd7a8",
+   "official_member": "FSD50K.dev_audio/184623.wav",
+   "sha256": "0b33dda5980f3bdcb610953b3400889b89326d357b313cf0a30d3dafac93d008"
+  },
+  "188234": {
+   "entry": {
+    "title": "bacon-frying.flac",
+    "description": "Bacon frying in a cast-iron skillet",
+    "tags": [
+     "sizzle",
+     "food",
+     "household",
+     "cooking",
+     "bacon",
+     "frying",
+     "pan"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "wjoojoo"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 1728590,
+   "crc32": "9770abb7",
+   "official_member": "FSD50K.dev_audio/188234.wav",
+   "sha256": "b615cc4af7e41b22991c3da9eb5c3c1994f45ba0ecfbeeef79645dd5ad5c31d3"
+  },
+  "193060": {
+   "entry": {
+    "title": "Dishes.wav",
+    "description": "Some dishes and flatware clinking together.  Good for background.  Recorded in 2012 with a Shure SM58 in my friend's kitchen.",
+    "tags": [
+     "clinking",
+     "silverware",
+     "flatware",
+     "dishes"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Nomadyag"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 243790,
+   "crc32": "7de427ed",
+   "official_member": "FSD50K.eval_audio/193060.wav",
+   "sha256": "da0e447f44887adf5d3b16945cc3549fe50c7e46cf63278a751173e0b439b5b4"
+  },
+  "197103": {
+   "entry": {
+    "title": "Chickens & Hens",
+    "description": "The clucking of chickens and hens on a farm in West Wight, UK.\r\n\r\nRecorded in stereo using a Roland R-05.",
+    "tags": [
+     "hens",
+     "cockerel",
+     "clucking",
+     "chickens",
+     "chicks"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "musicradiocreative"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 1628108,
+   "crc32": "26f84e35",
+   "official_member": "FSD50K.eval_audio/197103.wav",
+   "sha256": "66105f326772ad5f1e8abf82a7c26c98fc9ada08acfe12d016dc156641514630"
+  },
+  "198327": {
+   "entry": {
+    "title": "fireworks impact11.wav",
+    "description": "Various explosion sounds recorded during a bastille day pyrotechnic show in Britanny. Blasts, sparkles and crowd reactions. Recorded with an h2n in M/S stereo mode.\r\n",
+    "tags": [
+     "display-pyrotechnics",
+     "pyrotechnics",
+     "crowd",
+     "show",
+     "fireworks",
+     "blasts",
+     "explosions",
+     "bombs",
+     "explosives",
+     "field-recording"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "schafferdavid"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 353818,
+   "crc32": "4044cc24",
+   "official_member": "FSD50K.dev_audio/198327.wav",
+   "sha256": "ea95b9b8937db0b46a1095adfbd2f9354aff4970afdc90a83fdfdede12e345f5"
+  },
+  "198335": {
+   "entry": {
+    "title": "fireworks impact17.wav",
+    "description": "Various explosion sounds recorded during a bastille day pyrotechnic show in Britanny. Blasts, sparkles and crowd reactions. Recorded with an h2n in M/S stereo mode.",
+    "tags": [
+     "display-pyrotechnics",
+     "pyrotechnics",
+     "crowd",
+     "show",
+     "fireworks",
+     "blasts",
+     "explosions",
+     "bombs",
+     "explosives",
+     "field-recording"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "schafferdavid"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 316656,
+   "crc32": "6d4a0763",
+   "official_member": "FSD50K.dev_audio/198335.wav",
+   "sha256": "cd2ba9e5c5264756e5b9bf586ebf1ff1ddcf184e653b7b000c9a7d2257344d25"
+  },
+  "198338": {
+   "entry": {
+    "title": "fireworks impact3.wav",
+    "description": "Various explosion sounds recorded during a bastille day pyrotechnic show in Britanny. Blasts, sparkles and crowd reactions. Recorded with an h2n in M/S stereo mode.\r\n",
+    "tags": [
+     "display-pyrotechnics",
+     "pyrotechnics",
+     "crowd",
+     "show",
+     "fireworks",
+     "blasts",
+     "explosions",
+     "bombs",
+     "explosives",
+     "field-recording"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "schafferdavid"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 260444,
+   "crc32": "0aa4b5bd",
+   "official_member": "FSD50K.dev_audio/198338.wav",
+   "sha256": "657bdba6396bc158d1d56fe28cccf72adac335257f8d1105a3d085ec79a57d99"
+  },
+  "198343": {
+   "entry": {
+    "title": "fireworks impact8.wav",
+    "description": "Various explosion sounds recorded during a bastille day pyrotechnic show in Britanny. Blasts, sparkles and crowd reactions. Recorded with an h2n in M/S stereo mode.\r\n",
+    "tags": [
+     "display-pyrotechnics",
+     "pyrotechnics",
+     "crowd",
+     "show",
+     "fireworks",
+     "blasts",
+     "explosions",
+     "bombs",
+     "explosives",
+     "field-recording"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "schafferdavid"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 230574,
+   "crc32": "d990e751",
+   "official_member": "FSD50K.dev_audio/198343.wav",
+   "sha256": "83790327c2e2aaff6dc9e3767e0f352c625eaa2ecacde19afc7accddc240526a"
+  },
+  "198345": {
+   "entry": {
+    "title": "fireworks impact6.wav",
+    "description": "Various explosion sounds recorded during a bastille day pyrotechnic show in Britanny. Blasts, sparkles and crowd reactions. Recorded with an h2n in M/S stereo mode.\r\n",
+    "tags": [
+     "display-pyrotechnics",
+     "pyrotechnics",
+     "crowd",
+     "show",
+     "fireworks",
+     "blasts",
+     "explosions",
+     "bombs",
+     "explosives",
+     "field-recording"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "schafferdavid"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 206818,
+   "crc32": "def868ce",
+   "official_member": "FSD50K.dev_audio/198345.wav",
+   "sha256": "e07dee42cf4aa6a6052cde6501ef8d4fd01ec70e2fd64f6e6a515c96cf596ac0"
+  },
+  "198349": {
+   "entry": {
+    "title": "fireworks impact18.wav",
+    "description": "Various explosion sounds recorded during a bastille day pyrotechnic show in Britanny. Blasts, sparkles and crowd reactions. Recorded with an h2n in M/S stereo mode.\r\n",
+    "tags": [
+     "display-pyrotechnics",
+     "pyrotechnics",
+     "crowd",
+     "show",
+     "fireworks",
+     "blasts",
+     "explosions",
+     "bombs",
+     "explosives",
+     "field-recording"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "schafferdavid"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 301604,
+   "crc32": "b0dbb636",
+   "official_member": "FSD50K.dev_audio/198349.wav",
+   "sha256": "f851385dcb149c7c26dab8bf3f36b683decb4cf7548c03d47a133ceab5e3782e"
+  },
+  "201285": {
+   "entry": {
+    "title": "Rubber duck toy squeaking.wav",
+    "description": "Yellow, small rubber duck toy squeaking. It's short sequence.",
+    "tags": [
+     "rubber",
+     "squeaking",
+     "toy",
+     "kids",
+     "duck"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "panmaterac"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 667726,
+   "crc32": "9a6ec218",
+   "official_member": "FSD50K.dev_audio/201285.wav",
+   "sha256": "a0c7d89e99bda54650f1379d6fe207a14884b57cae4735719b871aec33891d1a"
+  },
+  "202531": {
+   "entry": {
+    "title": "cash drawer and receipt.wav",
+    "description": "Cash register drawer opens and a receipt prints.",
+    "tags": [
+     "register",
+     "receipt",
+     "cash",
+     "printer"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "kalisemorrison"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 204878,
+   "crc32": "68ddabcd",
+   "official_member": "FSD50K.eval_audio/202531.wav",
+   "sha256": "3a36caffc83b64a915d15e171f2c65f828885914e52cf449acd4089eca79799b"
+  },
+  "202909": {
+   "entry": {
+    "title": "Flat Button Clicks",
+    "description": "This is a recording of me pressing a flat button on the radio couple of times with background noise deleted. You can edit and play with them and all that stuff. Enjoy!",
+    "tags": [
+     "flat",
+     "taps",
+     "short",
+     "tap",
+     "button",
+     "clicks",
+     "buttons",
+     "clear",
+     "pressing",
+     "radio",
+     "pressed",
+     "press",
+     "click"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Phil25"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 867046,
+   "crc32": "f5a4e284",
+   "official_member": "FSD50K.dev_audio/202909.wav",
+   "sha256": "abf86a6b3fcb21e1d7331c20dfb127215f1b1a1e3b0f601182c89fa24e9b780f"
+  },
+  "204946": {
+   "entry": {
+    "title": "Hammering_Wood.wav",
+    "description": "Just hammering a nail into a small Board.\r\n\r\nEquipment used: Zoom H6 - XY stereo mic. ",
+    "tags": [
+     "woodwork",
+     "nail",
+     "wood",
+     "workshop",
+     "hammering"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "CapsLok"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 1177262,
+   "crc32": "08891630",
+   "official_member": "FSD50K.eval_audio/204946.wav",
+   "sha256": "b9258ef87d141d69d655ce45f86b4b3ca91d66a59314344a1ba7e1a691988b77"
+  },
+  "207131": {
+   "entry": {
+    "title": "Seagulls_Circling.wav",
+    "description": "Seagulls above.\r\n\r\n-----------\r\nThese sounds are part of the Compose with Sounds External Soundpack. \r\n\r\nCompose with Sounds is a software program for young composers (and composers of all ages) who would like to learn how to compose with sounds, and not focus on the traditional manner of music making with notes. \r\n\r\nCompose with Sounds is available free of charge. It runs on Mac OSx (from 10.6), Windows XP and Windows 7.\r\n\r\nFor more information and to download the software visit: <a href=\"http://cws.dmu.ac.uk/EN/1\" rel=\"nofollow\">http://cws.dmu.ac.uk/EN/1</a> ",
+    "tags": [
+     "circle",
+     "seagulls",
+     "birds",
+     "sqwark"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "ahill86"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 1974310,
+   "crc32": "72dd5104",
+   "official_member": "FSD50K.eval_audio/207131.wav",
+   "sha256": "a2fcd67194c8878bfcc8be9d858c3659c943ec93993af1a1c8cd84c8ba531583"
+  },
+  "211246": {
+   "entry": {
+    "title": "PageRustle",
+    "description": "Me rubbing a folded stiff printed paper on itself, as if it were being handled and slid across other papers or a folder.",
+    "tags": [
+     "crinkling",
+     "rustle",
+     "rustling",
+     "pages",
+     "papers",
+     "page",
+     "slide",
+     "paper",
+     "crumpling",
+     "crinkle",
+     "folder",
+     "crumple"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Tomoyo Ichijouji"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 177230,
+   "crc32": "017c2144",
+   "official_member": "FSD50K.dev_audio/211246.wav",
+   "sha256": "84160338bdc5653f6d8ae9231426a0d5b995b13d070f2bab95c98f001639ebbd"
+  },
+  "215447": {
+   "entry": {
+    "title": "ps_fast_flighby_01.wav",
+    "description": "This is a fast pass of one of the planes with full afterburner and higher speed. The typical fast pass sound of a fighter.\r\n\r\nHope, you like it :)",
+    "tags": [
+     "fighter",
+     "field-recording",
+     "jet",
+     "fast-pass",
+     "aircraft",
+     "plane",
+     "aeroplane",
+     "military",
+     "airplane"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "laribum"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 2251938,
+   "crc32": "2b783877",
+   "official_member": "FSD50K.dev_audio/215447.wav",
+   "sha256": "9d88720c514a0d29931b61179a1b8b2de0045050affb023956a59ad030d91a77"
+  },
+  "215472": {
+   "entry": {
+    "title": "CardboardBoxes_04.wav",
+    "description": "Large cardboard box falling onto ground. Edits into one-shots. Stacks with other from bundle into a good crash. Recorded with Shure KSM32 and Buzz Audio ARC at 24bit and 48kHz. Requires editing. ",
+    "tags": [
+     "hits",
+     "thumps",
+     "random",
+     "objects",
+     "cardboard-box",
+     "variable"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "JoeNovice"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 739694,
+   "crc32": "5cde9a68",
+   "official_member": "FSD50K.dev_audio/215472.wav",
+   "sha256": "8c36ca87ccf8ca91e7a3a84717e04285e2291d2ac5119d4cf8e0bf5c7d312df0"
+  },
+  "218285": {
+   "entry": {
+    "title": "milk frothing",
+    "description": "recording of milk frothing in a capuccino machine. ",
+    "tags": [
+     "coffee",
+     "noise",
+     "froth",
+     "liquid",
+     "bubbles",
+     "milk"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "tkesslert"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 1048522,
+   "crc32": "fa454f10",
+   "official_member": "FSD50K.dev_audio/218285.wav",
+   "sha256": "daf195da40f7a84ecc920c6d53c0f838a0fa07f6b427d869ca4b5136d1de2682"
+  },
+  "221515": {
+   "entry": {
+    "title": "service bell ring",
+    "description": "A single, sustained bell ring from a metal service bell. Recorded on a Marantz PMD660 with a Roland DR-20 dynamic microphone.",
+    "tags": [
+     "ding",
+     "checkstand",
+     "counter",
+     "bell",
+     "waiter",
+     "ping",
+     "hotel",
+     "cashier",
+     "restaurant",
+     "reception",
+     "desk",
+     "butler",
+     "ring",
+     "kitchen"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "AlaskaRobotics"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 779162,
+   "crc32": "f72f8858",
+   "official_member": "FSD50K.dev_audio/221515.wav",
+   "sha256": "d9dc3c4a0f23a95c79f2844064a9e2c9cc6e0760c9e6cc9002edaca0ce299a3f"
+  },
+  "223127": {
+   "entry": {
+    "title": "general birdsong.wav",
+    "description": "Large variety of birds combined into one clip.",
+    "tags": [
+     "nature",
+     "spring",
+     "chirps",
+     "park",
+     "bird",
+     "chirp",
+     "ambient",
+     "tweets",
+     "birds-chirping",
+     "chirping",
+     "birds"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "keweldog"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 2421962,
+   "crc32": "a35835b9",
+   "official_member": "FSD50K.dev_audio/223127.wav",
+   "sha256": "77b61e2d0ce7b843d8f8751f32ff8da586cbc45835fb83ce2c1ee540745e6ad4"
+  },
+  "233095": {
+   "entry": {
+    "title": "Chicken - Buck 4 - 96kHz.wav",
+    "description": "A chicken ",
+    "tags": [
+     "buck",
+     "gibb",
+     "farm",
+     "jarred",
+     "animal",
+     "chicken"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "JarredGibb"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 146932,
+   "crc32": "3a1d8ae0",
+   "official_member": "FSD50K.dev_audio/233095.wav",
+   "sha256": "b56392c62261d183c7b2fc4d8abd7c7b17533d4095e7da4563bea4f1fb2d52de"
+  },
+  "233128": {
+   "entry": {
+    "title": "Cow - Moo 3 - 96kHz.wav",
+    "description": "From Jarred Gibb - Animal Farm",
+    "tags": [
+     "gibb",
+     "field-recording",
+     "cow",
+     "farm",
+     "jarred",
+     "96khz",
+     "calling",
+     "moo",
+     "animal",
+     "bull",
+     "cows",
+     "mooing"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "JarredGibb"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 184504,
+   "crc32": "2ae2d73e",
+   "official_member": "FSD50K.dev_audio/233128.wav",
+   "sha256": "0f9cd181232cdbaeb0281beb55e9406a7ad6cecdfc229757da3b25045266f353"
+  },
+  "233160": {
+   "entry": {
+    "title": "Rooster - Crow 2 - 96kHz.wav",
+    "description": "From Jarred Gibb - Animal Farm ",
+    "tags": [
+     "jarred",
+     "gibb",
+     "doo",
+     "fowl",
+     "doodle",
+     "cockerel",
+     "96khz",
+     "crowing",
+     "cockadoodle",
+     "rooster",
+     "cocorico",
+     "crow",
+     "cock-a-doodle-doo",
+     "chicken",
+     "cock",
+     "bird",
+     "field-recording"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "JarredGibb"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 225868,
+   "crc32": "2ae5aa27",
+   "official_member": "FSD50K.dev_audio/233160.wav",
+   "sha256": "c7ce2f5474645f57ecf40f97403e17fea804203b5df2aaa0d85643a059ad1044"
+  },
+  "233465": {
+   "entry": {
+    "title": "Car by Med Smart Car DonFX.wav",
+    "description": "Car by's recorded with a Sennheiser MKH416 through a Sound Devices pre onto a Zoom H4N at 24bit 48khz.",
+    "tags": [
+     "car",
+     "passing",
+     "by",
+     "pass"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Donmann"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 721100,
+   "crc32": "41079243",
+   "official_member": "FSD50K.dev_audio/233465.wav",
+   "sha256": "e971b6124d94abe1c9b0c34f8f5a787e0f0d561399b0fa5ccfb73a99a9b9c463"
+  },
+  "235913": {
+   "entry": {
+    "title": "bark02.wav",
+    "description": "barking dog sound",
+    "tags": [
+     "sound",
+     "barking",
+     "dog"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "KFerentchak"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 389568,
+   "crc32": "f6466385",
+   "official_member": "FSD50K.dev_audio/235913.wav",
+   "sha256": "47faa9ada5c6ada3b5f8899b98badce114aa20d4ae2c4b401ca3ddce8bc83eaf"
+  },
+  "237339": {
+   "entry": {
+    "title": "Car by slow Acura DonFX.wav",
+    "description": "car by  pass",
+    "tags": [
+     "car",
+     "by",
+     "pass"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Donmann"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 1603982,
+   "crc32": "b11536e8",
+   "official_member": "FSD50K.dev_audio/237339.wav",
+   "sha256": "7bd8223132d874e180a669354a20b0ac79f582cf3e2c6e1f46fc1e76f756d6db"
+  },
+  "243519": {
+   "entry": {
+    "title": "water splash",
+    "description": "Jumping on the pool.",
+    "tags": [
+     "jump",
+     "liquid",
+     "aqua",
+     "water",
+     "splash",
+     "pool"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "audiosmedia"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 389646,
+   "crc32": "e02d2e25",
+   "official_member": "FSD50K.dev_audio/243519.wav",
+   "sha256": "6b34203453bb9be3b18726bc671a58269f59aa72da571de94f2917bc4f71ffc4"
+  },
+  "244591": {
+   "entry": {
+    "title": "Gravel/Sand Walking 2",
+    "description": "Walking on sand/gravel on concrete. Very crunchy. Recorded on a DR07 mkII in Southwest Florida. Some wind noise with crickets in the background.\r\n\r\nPlease credit Aaron Port. If you can, please share the project you used this in.",
+    "tags": [
+     "summer",
+     "walking",
+     "shoes",
+     "insects",
+     "footstep",
+     "ambiance",
+     "atmosphere",
+     "walk",
+     "feet",
+     "ambient",
+     "ambience",
+     "steps",
+     "gravel",
+     "foley",
+     "crunch",
+     "run",
+     "field-recording",
+     "cement",
+     "running",
+     "foot",
+     "step",
+     "foot-steps",
+     "concrete",
+     "sand",
+     "crickets",
+     "night",
+     "footsteps"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Cornwallis89"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 2167680,
+   "crc32": "8f1139a7",
+   "official_member": "FSD50K.dev_audio/244591.wav",
+   "sha256": "71c423c05fd34149f0f3f82c9257c80f6ca20386ff04aa2046dbac8ddcde0afa"
+  },
+  "245198": {
+   "entry": {
+    "title": "duct tape tear rip",
+    "description": "Quickly ripping or tearing a piece of duct tape.",
+    "tags": [
+     "field-recording",
+     "fx",
+     "rip",
+     "duct-tape",
+     "tear",
+     "tape",
+     "duct",
+     "tearing",
+     "ripping"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "AlaskaRobotics"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 27250,
+   "crc32": "9f803022",
+   "official_member": "FSD50K.dev_audio/245198.wav",
+   "sha256": "55eb3cb1af63e12cafcd799d8e84c289e7dd46a7c36cf44efed2e8746b20fcab"
+  },
+  "245704": {
+   "entry": {
+    "title": "Birdsong 01 (Carmarthen).aif",
+    "description": "Recorded with a Zoom H4N, some car noise in the distance. ",
+    "tags": [
+     "outdoor",
+     "field-recording",
+     "nature",
+     "tweeting",
+     "park",
+     "environment",
+     "peaceful",
+     "birds",
+     "birdsong"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "TicAshfield"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 785982,
+   "crc32": "d0507e3f",
+   "official_member": "FSD50K.dev_audio/245704.wav",
+   "sha256": "c02d9ba59e91b5709218fb5e2e8622cc583f677c9843acaa60d32632dc3f6999"
+  },
+  "251962": {
+   "entry": {
+    "title": "Jet Plane 6 (cleanest recording)",
+    "description": "A commercial jet passing overhead.  I have found this to be the cleanest of my jet recordings, with very low background ambience and noise.\r\n\r\nRecorded with a Sennheiser 416 shotgun microphone into a SoundDevices 702 Digital Recorder, standing on the small patch of grass behind the landing strip at LAX (near the In-N-Out Burger).",
+    "tags": [
+     "flight",
+     "field-recording",
+     "jet",
+     "landing",
+     "aircraft",
+     "plane",
+     "overhead",
+     "transportation",
+     "lax",
+     "airplane",
+     "flyby"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "cliftonmcarlson"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 2152104,
+   "crc32": "2dba3be5",
+   "official_member": "FSD50K.dev_audio/251962.wav",
+   "sha256": "1bf7d6c168dfbd4579c2c31c8cd7fd76a743ba43f1b366c1af4db36414cc585f"
+  },
+  "254871": {
+   "entry": {
+    "title": "swish whip.wav",
+    "description": "waving a twig\r\n\r\nRecorder: ZOOM H2 / other portable device\r\nSoftware: Pro Tools / Audacity / Ocenaudio",
+    "tags": [
+     "swish",
+     "withe",
+     "whipping",
+     "whoosh",
+     "stick",
+     "branch",
+     "twig",
+     "whip"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "blukotek"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 471118,
+   "crc32": "edfbeb9d",
+   "official_member": "FSD50K.eval_audio/254871.wav",
+   "sha256": "62ef1750878893d367cba12bef2cf943764a0bc48cfc6adcec7039f1d4521f47"
+  },
+  "276535": {
+   "entry": {
+    "title": "sea waves beach Poland Sopot",
+    "description": "Other places \r\nRecorder: ZOOM H2 / other portable device \r\nSoftware: Pro Tools / Audacity / Ocenaudio\r\n\r\nYour comments are greatly appreciated\r\nCheers, Piotr Zaczek",
+    "tags": [
+     "field-recording",
+     "nature",
+     "poland",
+     "water",
+     "shore",
+     "sea",
+     "waves",
+     "beach"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "blukotek"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 2497672,
+   "crc32": "9a1ae19e",
+   "official_member": "FSD50K.eval_audio/276535.wav",
+   "sha256": "0e1c8150a615adbada63272183dc119690db31797ceebd46e5f0014dba63e004"
+  },
+  "319231": {
+   "entry": {
+    "title": "Stick Snap 1.wav",
+    "description": "Simple stick snapping ",
+    "tags": [
+     "snap",
+     "twig",
+     "snapping",
+     "stick",
+     "crack"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "worthahep88"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 139318,
+   "crc32": "b6b5fbf8",
+   "official_member": "FSD50K.dev_audio/319231.wav",
+   "sha256": "6c93933a23c38600400a5938b4e7beff835123df102856455109f0c0c7a02799"
+  },
+  "319639": {
+   "entry": {
+    "title": "water-pour-01.wav",
+    "description": "Pouring a small amount of water.\r\nRecorded with RØDE M3.\r\nMore content at <a href=\"http://www.vehiclemusic.eu\" rel=\"nofollow\">http://www.vehiclemusic.eu</a>",
+    "tags": [
+     "water",
+     "liquid",
+     "pour"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Vehicle"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 142098,
+   "crc32": "b6ce0978",
+   "official_member": "FSD50K.dev_audio/319639.wav",
+   "sha256": "0724155e377c8c8a2e16fe29fb829b80c871f257d026fe79f84401be2d6fd46a"
+  },
+  "321590": {
+   "entry": {
+    "title": "Japanese Cicada",
+    "description": "Cicada in Tokyo japan",
+    "tags": [
+     "japan",
+     "cicada",
+     "tokyo"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "macdaddyno1"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 852558,
+   "crc32": "0b9696ed",
+   "official_member": "FSD50K.eval_audio/321590.wav",
+   "sha256": "6cbc5544c0fddd90cdbb2c65e98a23d9d30f7ddbad4e6397e3b03acc7c16a67e"
+  },
+  "324890": {
+   "entry": {
+    "title": "Crowd Oooh.wav",
+    "description": "A crowd of people going \"Oooh\" three times.",
+    "tags": [
+     "walla",
+     "impressed",
+     "adr",
+     "crowd",
+     "people",
+     "wow",
+     "ooh",
+     "audience",
+     "chatter"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Adam_N"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 1427748,
+   "crc32": "a9f50563",
+   "official_member": "FSD50K.dev_audio/324890.wav",
+   "sha256": "8b6ecc7bae29d44f0efe75c422abc5c9dec0b926f84fd5f0f80ca2faed7f34d4"
+  },
+  "325179": {
+   "entry": {
+    "title": "Fire.wav",
+    "description": "Flames in a wood burning stove. Recorded on a Zoom H4nSP.\r\n\r\nIf you use the sound, please comment about what you've done. I'd be excited to hear someone has found a use for it!",
+    "tags": [
+     "combustion",
+     "flames",
+     "burning",
+     "fire",
+     "burn",
+     "crackle",
+     "sparks",
+     "heat",
+     "flame",
+     "blaze",
+     "fireplace",
+     "crackling"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "PapercutterJohn"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 877806,
+   "crc32": "c7ea1b48",
+   "official_member": "FSD50K.eval_audio/325179.wav",
+   "sha256": "56e44edaf916334a0172f7308b684a3d68accf0e4278cd8030e573a380665b7d"
+  },
+  "325668": {
+   "entry": {
+    "title": "Sammy's Best - Single Shot 5",
+    "description": "Single shot firework. Has a little of bit background ambience included.",
+    "tags": [
+     "king",
+     "explosion",
+     "thunder",
+     "single",
+     "s",
+     "firework",
+     "boom",
+     "shot",
+     "sammy",
+     "loud",
+     "best"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "sloppyjoe24"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 710382,
+   "crc32": "205d091a",
+   "official_member": "FSD50K.dev_audio/325668.wav",
+   "sha256": "c6a70d2dc1c82d99b3ab145dc661043203e9b2a18a012ca61cd45f5853b20a80"
+  },
+  "327900": {
+   "entry": {
+    "title": "Animation Rostrum 001.WAV",
+    "description": "Electric motor switched on an animation stand that raises and lowers the camera on a column.",
+    "tags": [
+     "industrial",
+     "mechanical",
+     "factory",
+     "robot",
+     "machine",
+     "switch",
+     "animation",
+     "robotic",
+     "whir"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "cartoonrob"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 712794,
+   "crc32": "ecf4be48",
+   "official_member": "FSD50K.eval_audio/327900.wav",
+   "sha256": "e95f61cc95458f615c0f88ff961f991467a2acc081e983c93b584c7d0c74d44f"
+  },
+  "328762": {
+   "entry": {
+    "title": "hammering.wav",
+    "description": "hammering on a wood bench. recorded with zoom h4n.  recoding is unprocessed except normalising and trimming",
+    "tags": [
+     "makerspace",
+     "noise",
+     "tool",
+     "work",
+     "recording",
+     "field",
+     "industrial",
+     "mechanical",
+     "construction",
+     "hammer"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "aerror"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 450770,
+   "crc32": "78ce8a6c",
+   "official_member": "FSD50K.eval_audio/328762.wav",
+   "sha256": "9ffac831ab9bd1d90c9a4b15c2662ea6454fc61cf0f24479b3672891b3964450"
+  },
+  "340504": {
+   "entry": {
+    "title": "Light_Metal_Rattle_Long.wav",
+    "description": "One of the many sounds in my tools and impacts pack, the name should speak for itself. ",
+    "tags": [
+     "steel",
+     "smash",
+     "hit",
+     "impact",
+     "metal",
+     "friction",
+     "plastic",
+     "bang",
+     "boom",
+     "crash",
+     "tools",
+     "tool"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "mickyman5000"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 260772,
+   "crc32": "ea4b44f3",
+   "official_member": "FSD50K.dev_audio/340504.wav",
+   "sha256": "565931d385cc23be3c23264b32483a7061e1acd8e4ec20d87c1366e3eea04a43"
+  },
+  "340574": {
+   "entry": {
+    "title": "Metallic_Rattle_Heavy_2.wav",
+    "description": "One of the many sounds in my tools and impacts pack, the name should speak for itself.",
+    "tags": [
+     "steel",
+     "smash",
+     "hit",
+     "impact",
+     "metal",
+     "friction",
+     "plastic",
+     "bang",
+     "boom",
+     "crash",
+     "tools",
+     "tool"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "mickyman5000"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 213458,
+   "crc32": "1aa6f907",
+   "official_member": "FSD50K.dev_audio/340574.wav",
+   "sha256": "746f365e7f70866698c436627140918dfa8b5ea18e9591cb6cdf2273659c52f3"
+  },
+  "343091": {
+   "entry": {
+    "title": "Tischbombe_2.wav",
+    "description": "Recorded for a musical with children with 2 x Schoeps MK 20 in a small AB. Additional a TLM102 close to the bottom of the bomb fur the fuse. This is not the whole recording. It is cutted after the \"explosion\". Look or Tischbombe_3 if you will hear the things falling down as well.",
+    "tags": [
+     "bomb",
+     "fireworks",
+     "carnaval",
+     "bang",
+     "party",
+     "party",
+     "table-bomb",
+     "celebration"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Thomas Bruderer"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 803040,
+   "crc32": "2b72816c",
+   "official_member": "FSD50K.dev_audio/343091.wav",
+   "sha256": "f8728ed214d0a7d26fdb079806596b725bf9eee501167204bb23f88657f35a23"
+  },
+  "344118": {
+   "entry": {
+    "title": "Cicadas and Frogs Summer.wav",
+    "description": "The chorus of cicadas and frogs we hear every night just after sunset here in sub tropical Queensland.  Recorded directly to my computer by shoving an AKG C451EB out our patio door.  Keen ears will hear our cast miaow once",
+    "tags": [
+     "frogs",
+     "night-chorus",
+     "cicadas"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Bobbsy"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 1117682,
+   "crc32": "2d033ec8",
+   "official_member": "FSD50K.dev_audio/344118.wav",
+   "sha256": "9fc1592c8e558198131ff188bad9c83b86f97916cb7cb326668a26a4c38b8bf9"
+  },
+  "344887": {
+   "entry": {
+    "title": "Sound Of Strong Wind.mp3",
+    "description": "strong wind in a desert place",
+    "tags": [
+     "sound",
+     "blowing",
+     "gust",
+     "air",
+     "breeze",
+     "strong",
+     "wind"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "thearxx08"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 1741902,
+   "crc32": "f67f08f3",
+   "official_member": "FSD50K.eval_audio/344887.wav",
+   "sha256": "caeeb421f0fe39e97b591fb8d113918522b01acbc28a3825cf3d9c5f203c9921"
+  },
+  "347557": {
+   "entry": {
+    "title": "Rustling leaves",
+    "description": "Like someone walks through the shrubbery. Or a tree is getting alive. \r\n\r\nRecorder: Tascam DR-60D MkII\r\nMicrophone: Sennheiser ME66",
+    "tags": [
+     "leaf",
+     "leaves",
+     "tree",
+     "sound-design",
+     "swoosh",
+     "wind",
+     "foley",
+     "nature",
+     "shrubbery",
+     "bush",
+     "trees",
+     "static"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Kinoton"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 1668682,
+   "crc32": "a1bc1765",
+   "official_member": "FSD50K.eval_audio/347557.wav",
+   "sha256": "29eee8ff36ddeebdccb472adddb980c87c89de7767f8cc59bd2b486eeaa242cf"
+  },
+  "349818": {
+   "entry": {
+    "title": "BottleRocket15.wav",
+    "description": "fireworks whiz bang pop crackle",
+    "tags": [
+     "sennheiser",
+     "rx",
+     "some",
+     "voices",
+     "high",
+     "removed",
+     "fireworks",
+     "recorded",
+     "tascam",
+     "5",
+     "low",
+     "then",
+     "added",
+     "combination",
+     "i",
+     "dr-60",
+     "mics",
+     "punch",
+     "dr-05",
+     "lavalier",
+     "pair",
+     "using",
+     "onboard",
+     "md421",
+     "eq",
+     "crispness",
+     "a",
+     "stereo",
+     "izotope"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "kingsrow"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 223850,
+   "crc32": "d37a0560",
+   "official_member": "FSD50K.dev_audio/349818.wav",
+   "sha256": "abbf383de3b40c303c38cbb732375e90793dcf775453dbb800edd3f38c8bb93c"
+  },
+  "360702": {
+   "entry": {
+    "title": "Large_crowd_far_away_stereo.wav",
+    "description": "A clean raw stereo recording of about a thousand people chatting with each other. No distinct dialogue. Recorded in stereo on an H4n. The microphone was at a far distance from the crowd, so this would be suitable for any scene where you need a crowd to be in the next room or some such. There might be minimal handling noise.",
+    "tags": [
+     "auditorium",
+     "hall",
+     "ambience",
+     "theatre",
+     "indoors",
+     "talking",
+     "voices",
+     "indoor",
+     "inside",
+     "people",
+     "crowd",
+     "field-recording",
+     "stereo"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "eguobyte"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 1008684,
+   "crc32": "b6fba94e",
+   "official_member": "FSD50K.dev_audio/360702.wav",
+   "sha256": "4b0dc909ded0403ca0e8e7782cac12d2384ac6b74d01d6bb74519233643f3460"
+  },
+  "364694": {
+   "entry": {
+    "title": "Water Waves",
+    "description": "The waters of lake Ontario lapping against rocks in Kingston Ontario.",
+    "tags": [
+     "waves",
+     "lapping",
+     "shore",
+     "water"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "alegemaate"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 1902054,
+   "crc32": "b86bff71",
+   "official_member": "FSD50K.eval_audio/364694.wav",
+   "sha256": "0e73d382ec5f0d84b68725a800343db5c12847722eae49ce7a1cb3c85f88f612"
+  },
+  "371342": {
+   "entry": {
+    "title": "D2_kidslaughing.mp3",
+    "description": "two kids laughing inside a play room",
+    "tags": [
+     "laughing",
+     "children",
+     "kids"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Iamgiorgio"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 279496,
+   "crc32": "37fb7b48",
+   "official_member": "FSD50K.dev_audio/371342.wav",
+   "sha256": "1978b77b5ba24e40f9f2128436e9a63e7c687167cc77469f67b98384d1249031"
+  },
+  "371717": {
+   "entry": {
+    "title": "F4_clothes in the wind.mp3",
+    "description": "clothes drying because they are hung a windy day",
+    "tags": [
+     "clothes",
+     "wind",
+     "drying"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Iamgiorgio"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 1164318,
+   "crc32": "8f14e2cb",
+   "official_member": "FSD50K.dev_audio/371717.wav",
+   "sha256": "06658de34d5146b6b5dd464e719199a29f68b7d26060c94000da8eee35ba8b50"
+  },
+  "372020": {
+   "entry": {
+    "title": "20161230 Kijjaz - Pattaya Beach - Far 02",
+    "description": "Recorded near Pattaya beach with Rode iXY a bit far away from the beach.",
+    "tags": [
+     "waves",
+     "sea",
+     "beach",
+     "shore",
+     "water"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "kijjaz"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 2447628,
+   "crc32": "127096a9",
+   "official_member": "FSD50K.dev_audio/372020.wav",
+   "sha256": "a50a69321d83e5abda1429e320c8a8f5caff24d26f599a72870714400674bccc"
+  },
+  "375696": {
+   "entry": {
+    "title": "Log Drum (slitdrum3_mp_3.wav)",
+    "description": "One-shot from Versilian Studios Chamber Orchestra 2: Community Edition sampling project.<br>CO 2: CE is a 3,000-sample public-domain orchestral sample library designed to give composers and producers the tools they need to create realistic and compelling orchestral mockups. To learn more or make a commercial contribution to help keep the project alive, please visit <a href =\"http://vis.versilstudios.net/vsco-community.html\" target=\"_blank\">http://vis.versilstudios.net/vsco-community.html</a>.<br><br>Original filename: slitdrum3_mp_3.wav<br>Instrument family: Percussion - Woods<br>Instrument: Log Drum<br>Location: Durham, CT<br>Room type: Band Rehearsal Space<br>Microphone: 2x SM-57 spaced pair<br>Performer: Sam Gossner<br>",
+    "tags": [
+     "woods",
+     "percussion",
+     "drum",
+     "log",
+     "vsco-2",
+     "single-note",
+     "multisample"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Samulis"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 33048,
+   "crc32": "bd855d0e",
+   "official_member": "FSD50K.dev_audio/375696.wav",
+   "sha256": "fa2a99822e31d4b33c50b4cddf8ddcc076929ec1107cfdcb674c6b70aa787fea"
+  },
+  "376658": {
+   "entry": {
+    "title": "NYE Boom.wav",
+    "description": "Loud boom, aerial fireworks.",
+    "tags": [
+     "new-years-eve",
+     "boom",
+     "fireworks",
+     "new"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "LOVEBURD"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 666062,
+   "crc32": "a0b214e2",
+   "official_member": "FSD50K.dev_audio/376658.wav",
+   "sha256": "43973dc9926f80b6f583a90253d4fdb159ad5471142719e2deebc135b9d50ad6"
+  },
+  "377044": {
+   "entry": {
+    "title": "Placing plate on plates",
+    "description": "Placing plate on plates",
+    "tags": [
+     "plates",
+     "placing",
+     "plate"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "13GPanska_Kovanda_Milan"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 247038,
+   "crc32": "af58d8f6",
+   "official_member": "FSD50K.dev_audio/377044.wav",
+   "sha256": "f5355316bf1f7238980361aeb238d2f28d76b9b40e600ae064b7400bbdd50573"
+  },
+  "382582": {
+   "entry": {
+    "title": "Heavy rain close up",
+    "description": "Heavy rain close up",
+    "tags": [
+     "rain",
+     "weather",
+     "atmosphere"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "macdaddyno1"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 880206,
+   "crc32": "937a3b8d",
+   "official_member": "FSD50K.eval_audio/382582.wav",
+   "sha256": "823ed7db72baaae0ed5a9a13a2bca5ee042f34c8e01b10f56c37457024a2a53f"
+  },
+  "382982": {
+   "entry": {
+    "title": "Champagne glasses",
+    "description": "Tinkle of champagne glasses, sound captured at home through computer micro directly to Audacity",
+    "tags": [
+     "jingle",
+     "crystal",
+     "tinkle",
+     "glass"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "idabrandao"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 330830,
+   "crc32": "c0315dd7",
+   "official_member": "FSD50K.eval_audio/382982.wav",
+   "sha256": "d44759cbb4d17e84bf2f05954b73b62b49e6130b4ccc00090fd08116783beed6"
+  },
+  "386007": {
+   "entry": {
+    "title": "Rabbit Thump on Soil",
+    "description": "Two sounds of a Rabbit thumping on bare soil.",
+    "tags": [
+     "adpp",
+     "thump",
+     "rabbit",
+     "bunny",
+     "soil"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "kessir"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 539492,
+   "crc32": "e607274e",
+   "official_member": "FSD50K.dev_audio/386007.wav",
+   "sha256": "c02b0da780eaa6c75b89a585970cc6f9b3daa3838bfe3555e74ac6e997954ace"
+  },
+  "389692": {
+   "entry": {
+    "title": "Tiny Hammer on Stone.wav",
+    "description": "Hitting small hammers on a stone block",
+    "tags": [
+     "hammer",
+     "strike",
+     "iron",
+     "clang",
+     "blacksmith",
+     "ting",
+     "metallic",
+     "tiny",
+     "metal",
+     "pipe",
+     "nails",
+     "rod",
+     "shiny",
+     "hit",
+     "stone",
+     "steel",
+     "impact"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "meggiepie"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 572086,
+   "crc32": "e9a220d1",
+   "official_member": "FSD50K.dev_audio/389692.wav",
+   "sha256": "0fabd818a251842e8f205443cf6aa2279adbd43e787f29c798e03838d90ef114"
+  },
+  "392663": {
+   "entry": {
+    "title": "Ambience EXT night beach waves strong wind distant.flac",
+    "description": "Field Recording created with my Zoom H4n with its internal mics.\r\nDone in 5/2017",
+    "tags": [
+     "wind",
+     "beach",
+     "strong",
+     "ambience",
+     "waves",
+     "distant",
+     "ext",
+     "night"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "corkob"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 1708934,
+   "crc32": "c126f422",
+   "official_member": "FSD50K.dev_audio/392663.wav",
+   "sha256": "48126e9f4ad9fc7b741ac71418804e79607e95b2733f600cb606b7cb1d1208e7"
+  },
+  "394221": {
+   "entry": {
+    "title": "Ship hooter twice.wav",
+    "description": "TSS Earnslaw twin screw steam ship on Lake Wakatipu \r\nSouth Island New Zealand\r\nSanken CS-1 into Sound Devices 644\r\nDe-noised",
+    "tags": [
+     "hooter",
+     "steam",
+     "historic",
+     "ship",
+     "passenger"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "mikewest"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 1622582,
+   "crc32": "42107c12",
+   "official_member": "FSD50K.eval_audio/394221.wav",
+   "sha256": "136de068431cdffca18c33081823e85564216541460b87d1fca1f522e0e908ea"
+  },
+  "394625": {
+   "entry": {
+    "title": "Restaurant Bell.mp3",
+    "description": "A sound of a restaurant bell being tapped twice.",
+    "tags": [
+     "restaurant",
+     "reception",
+     "bell"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Diego25"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 410736,
+   "crc32": "cf2356bc",
+   "official_member": "FSD50K.dev_audio/394625.wav",
+   "sha256": "35172106e32883c3edb1371cef5d5a2d3217c2258a3e935b7c0291c7d1179d56"
+  },
+  "397317": {
+   "entry": {
+    "title": "kids_WOAH.wav",
+    "description": "kids say \"woah\"",
+    "tags": [
+     "astonishment",
+     "surprised",
+     "children",
+     "exciting",
+     "surprise",
+     "astonished",
+     "gasp",
+     "pets",
+     "shouting",
+     "voice",
+     "excited",
+     "wow",
+     "thrilled",
+     "people",
+     "crowd",
+     "group",
+     "kids",
+     "reaction",
+     "unison"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "DesignDean"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 400228,
+   "crc32": "5990c3c2",
+   "official_member": "FSD50K.dev_audio/397317.wav",
+   "sha256": "520b59b6d8dcd0d0613cdeb7009e9626e01af263300f1379ffa19709e7586012"
+  },
+  "398416": {
+   "entry": {
+    "title": "Lobster Boat Starting and Stopping",
+    "description": "The sound of a lobster boat starting and shutting down.",
+    "tags": [
+     "boat",
+     "mechanical",
+     "ignition",
+     "lobster",
+     "lobstering",
+     "engine"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "bone666138"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 1190892,
+   "crc32": "584b3485",
+   "official_member": "FSD50K.eval_audio/398416.wav",
+   "sha256": "97767709a13e91ac0ec97d397beeecd8b674f79d3c9d9f3ec3bb565706998e63"
+  },
+  "403316": {
+   "entry": {
+    "title": "A small propeller plane.wav",
+    "description": "A little propeller plane flying over my head while  i`m recording nature-sounds :)\r\n\r\nEquipment used;\r\nZoom H4n pro\r\nMicrophone Sennheiser shotgun MKE 600\r\nTriton Audio FetHead Phantom\r\nRycote Classic-softie windscreen\r\nWavelab",
+    "tags": [
+     "propeller-plane",
+     "zoom",
+     "airplane",
+     "propeller",
+     "aeroplane",
+     "fly-by",
+     "fethead",
+     "plane",
+     "aircraft",
+     "rycote",
+     "prop",
+     "zoom",
+     "pro",
+     "h4n",
+     "field-recording",
+     "sennheiser",
+     "engine"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "straget"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 2018664,
+   "crc32": "ff951baa",
+   "official_member": "FSD50K.dev_audio/403316.wav",
+   "sha256": "4b6116e5eb25b6f7ed1eadfbd283bc6218a6d2452a4f96fcd30533a3c01cbb90"
+  },
+  "403546": {
+   "entry": {
+    "title": "Shutter_Open_Close.wav",
+    "description": "Recording Device: TascamDR-40 (Built-In Mics)",
+    "tags": [
+     "open",
+     "closing",
+     "close",
+     "shutter",
+     "up",
+     "opening",
+     "door",
+     "down"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "LamaMakesMusic"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 523478,
+   "crc32": "4fb4c2df",
+   "official_member": "FSD50K.eval_audio/403546.wav",
+   "sha256": "c5fa791f7102ffabeb25979d569893d6791049ef8a215b0904e160730eba56a2"
+  },
+  "405114": {
+   "entry": {
+    "title": "WoodType_1_Footstep_Sneakers.wav",
+    "description": "Recorded with 1 AKG-C414 in cardioid pattern.\r\nTypical Generic runners on wooden floor (wood unknown)\r\n\r\nNo need to credit, drop me a link for what you used it in if you have time.\r\n\r\nCheers, Monte",
+    "tags": [
+     "movement",
+     "footsteps",
+     "foot",
+     "steps",
+     "wood",
+     "feet",
+     "walk",
+     "wooden",
+     "floor",
+     "walking",
+     "foley"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "monte32"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 449440,
+   "crc32": "ce9912c3",
+   "official_member": "FSD50K.dev_audio/405114.wav",
+   "sha256": "6ea23da5381a5ce0a6748cbb085b70321f2402b089a4253eed8c5d4073db1d33"
+  },
+  "406441": {
+   "entry": {
+    "title": "Cutlery-013.wav",
+    "description": "The sounds of cutlery.",
+    "tags": [
+     "knife",
+     "spoon",
+     "metal",
+     "sfx",
+     "hit",
+     "hits",
+     "plate",
+     "fork"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "kretopi"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 58112,
+   "crc32": "64bdf93c",
+   "official_member": "FSD50K.dev_audio/406441.wav",
+   "sha256": "2ec5fcada1dbb10d1d91a531af49d708bcec57bca0bda487011ed362be3b8808"
+  },
+  "410868": {
+   "entry": {
+    "title": "crowd_cheering_and_clapping.wav",
+    "description": "Crowd making some noise at a SANFL Aussie rules football match (Sturt vs Port 2017 grand final). Recorded on Sony mp3 recorder, converted to WAV using Audacity.",
+    "tags": [
+     "sanfl",
+     "south-australia",
+     "aussie-rules-crowd",
+     "cheer",
+     "sports-event",
+     "clapping",
+     "adelaide-oval",
+     "crowd-cheer",
+     "crowd",
+     "applause",
+     "sports-crowd"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "djnicke"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 314328,
+   "crc32": "91ecbf40",
+   "official_member": "FSD50K.eval_audio/410868.wav",
+   "sha256": "89dddedf5368248a957e1644afacd43a506a4463ffa345d46fd88b8543675732"
+  },
+  "413155": {
+   "entry": {
+    "title": "Sawing.wav",
+    "description": "Does what it says on the tin",
+    "tags": [
+     "sawing",
+     "diy",
+     "wood"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "lazymonk"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 1983626,
+   "crc32": "e6bb954b",
+   "official_member": "FSD50K.eval_audio/413155.wav",
+   "sha256": "9cb9347fedd8f061410af0c858f71b522224164a925f539f164c5ae18c181be5"
+  },
+  "417076": {
+   "entry": {
+    "title": "Field recording bicycle bell recording with zoom h2n",
+    "description": "Field recording bicycle bell recording with zoom h2n.\nIf you like &amp; download the file, please visit youtube link here: <a href=\"https://youtu.be/Ow7lAADZ3ck\" rel=\"nofollow\">https://youtu.be/Ow7lAADZ3ck</a> \nunder this link you can see a video of recording location of the sound sample.\nLike, Abo or comment on youtube would be nice... helps me a lot.\nYou can use the sound for whatever you need... \nIf you search more sounds you can try my youtubechannel here: <a href=\"https://www.youtube.com/channel/UC8P5eWUXgVaABjFfv9OI5hA?view_as=subscriber\" rel=\"nofollow\">https://www.youtube.com/channel/UC8P5eWUXgVaABjFfv9OI5hA?view_as=subscriber</a>\nthere you can find more fieldrecordings.\nThanks ....have a nice day.",
+    "tags": [
+     "fiedl-recording",
+     "atmo",
+     "zoomh2n",
+     "bell",
+     "bicycle-bell",
+     "zoom-h2n"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Garuda1982"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 557982,
+   "crc32": "778aab03",
+   "official_member": "FSD50K.eval_audio/417076.wav",
+   "sha256": "554c24ec8f78002469d23477c7c0a1e9812cba7c3fae2171d3cd8377e3cd1674"
+  },
+  "418523": {
+   "entry": {
+    "title": "put_down_a_plate.wav",
+    "description": "Put down a plate. Recorded by TASCAM DR-40.",
+    "tags": [
+     "ceramics",
+     "panska",
+     "cz",
+     "czech",
+     "dishes",
+     "pansk",
+     "plate"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "14FPanskaKremenakova_Marie"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 232926,
+   "crc32": "1b9d241a",
+   "official_member": "FSD50K.dev_audio/418523.wav",
+   "sha256": "8adfeb648d20d40abd698244c6bd3bc7e2f9d68cf18ca908a368ab1d127c3448"
+  },
+  "429802": {
+   "entry": {
+    "title": "Pasos Tierra.wav",
+    "description": "walking in the grass",
+    "tags": [
+     "walk",
+     "grass",
+     "step"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "Camilo_Vargas13"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 722694,
+   "crc32": "b27882ae",
+   "official_member": "FSD50K.dev_audio/429802.wav",
+   "sha256": "559ed5df4372b1760f46018dd468c3ecb56c0f7800f5d6546381ac2668d7c5cd"
+  },
+  "431206": {
+   "entry": {
+    "title": "Airplane Flyby",
+    "description": "I think I used stereo mics that came with my H5. Recorded on top of a parking garage right next to the airport. I caught this great sound early in the morning before city traffic could get busy enough to ruin the recording. Enhanced with Ozone 6 and removed some bassy wind noise with RX5.\n\nI think I actually used this sound for various whooshes for my Flash sound in Flash v Quicksilver.\n<a href=\"https://www.youtube.com/watch?v=VwcQY-d0I_g\" rel=\"nofollow\">https://www.youtube.com/watch?v=VwcQY-d0I_g</a>&amp;t=49s\n\nPlease post a link if you use this file. I'm excited to see what you can do with this!\n\nText me if you want to have fun and talk audio. I love hearing what people are up to in different sound communities!\n702-860-9869",
+    "tags": [
+     "take-off",
+     "flyby",
+     "military",
+     "airplane",
+     "aviation",
+     "propeller",
+     "takeoff",
+     "aeroplane",
+     "fly-by",
+     "rockets",
+     "plane",
+     "aircraft",
+     "airport",
+     "flying",
+     "runway",
+     "launch",
+     "jet",
+     "engines",
+     "flight",
+     "engine"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "oscaraudiogeek"
+   },
+   "listed_in": "FSD50K.metadata/eval_clips_info_FSD50K.json",
+   "part": "eval",
+   "size": 1397632,
+   "crc32": "38dde47e",
+   "official_member": "FSD50K.eval_audio/431206.wav",
+   "sha256": "d7da9eb4840a2a50e598dd90f040beacc8e9c55dfdff84f1881da54f3f66fe7a"
+  },
+  "431902": {
+   "entry": {
+    "title": "Footsteps on concrete",
+    "description": "recorded using a zoom mic",
+    "tags": [
+     "footsteps",
+     "concrete",
+     "sound"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "callumgrgbrrgbrvb"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 355818,
+   "crc32": "b230a0c1",
+   "official_member": "FSD50K.dev_audio/431902.wav",
+   "sha256": "fce67174263789b42de43576e01d6dd5f69d3643157725891b1b9ab9f77d4b99"
+  },
+  "434143": {
+   "entry": {
+    "title": "Cork pop.wav",
+    "description": "A cork bottle being opened. A few times with no liquid in the bottle and then a few times where there's an audible liquid swill.",
+    "tags": [
+     "wine",
+     "opening",
+     "open",
+     "party",
+     "bottle",
+     "alcohol",
+     "whiskey",
+     "cork",
+     "pop",
+     "drink",
+     "rum",
+     "liquid",
+     "spirits",
+     "slosh",
+     "cap",
+     "pouring"
+    ],
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "uploader": "mfearnley"
+   },
+   "listed_in": "FSD50K.metadata/dev_clips_info_FSD50K.json",
+   "part": "dev",
+   "size": 1189014,
+   "crc32": "39304d66",
+   "official_member": "FSD50K.dev_audio/434143.wav",
+   "sha256": "db60b2e4a2608be480184613a0e589e9df11f1b338dc68a12f8ad121c37e787a"
+  }
+ }
+}

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Build, test and check tools. See AGENTS.md
+export PYTHONUTF8=1
+PY="${TIDE_PYTHON:-$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe}"
+[ -x "$PY" ] || PY=python
+exec "$PY" "$(cygpath -m "$(dirname "$0")")/tide.py" "$@"

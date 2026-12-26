@@ -1,185 +1,126 @@
 #include "CoastalScene.h"
 #include "IslandCaptain.h"
 #include "IslandClay.h"
+#include "IslandBuildKit.h"
 #include "IslandAvatar.h"
+#include "IslandAmbientArt.h"
+#include "IslandFlora.h"
+#include "IslandFx.h"
+#include "IslandHarbour.h"
+#include "IslandLines.h"
+#include "IslandRoads.h"
+#include "IslandTraffic.h"
+#include "Materials/MaterialInstanceDynamic.h"
 using namespace Tide;
 using namespace Tide::Clay;
 
 void ACoastalScene::Animate(AIslandCaptain& Captain,float Delta)
 {
     WorldTime+=Delta;PeopleTick+=Delta;
+    if(Flora)Flora->Breathe(Captain,Delta);
     const double Phase=FMath::Fmod(Captain.Game.S.Minute+Captain.ClockDelta+(Captain.Game.S.Day-1)*49.,720.);
-    const double TargetWater=-2.-10.*FMath::Cos((Phase-525.)*(2.*PI/720.));
+    const double TargetWater=-2.-10.*FMath::Cos((Phase-525.)*(2.*PI/720.))+Fx::SeaRise(Captain.Game,Captain.Game.S.Minute+Captain.ClockDelta);
     WaterHeight=FMath::Lerp(WaterHeight,TargetWater,1.-FMath::Exp(-Delta*1.8));
-    OceanLayer->SetWorldLocation(V(0,0,WaterHeight+FMath::Sin(WorldTime*.63)*.85));
+    OceanLayer->SetWorldLocation(V(0,0,WaterHeight));
+    if(Soil)Soil->SetScalarParameterValue(TEXT("Level"),float(WaterHeight));
     if(CloudLayer)CloudLayer->SetWorldLocation(FVector(FMath::Sin(WorldTime*.008)*420.,0,FMath::Sin(WorldTime*.003)*28.));
+    PlayerLayer->SetWorldLocationAndRotation(WorldAt(Captain.Game.S.Local,Captain.Game.S.Player,8),FRotator(0,Captain.Heading,0));
+    if(Traffic)Traffic->Move(Captain,Delta,WorldTime);      // first: whoever rides along stands in the same crowd
+    if(Lines)Lines->Move(Captain,Delta,WorldTime);
+    if(Harbour)Harbour->Bathe(Captain,WorldTime);
+    if(Fx)Fx->Troupe(Captain,WorldTime);
+    AnimatePeople(Captain,FMath::Min(.1f,Delta));
+    if(Fx)Fx->Tick(Captain,Delta);      // after the people: gulls and flashes look for them where they are drawn now
     if(PeopleTick<1./30.)return;
-    const double Dt=FMath::Min(.15,PeopleTick);PeopleTick=0;
+    PeopleTick=0;
     auto& G=Captain.Game;auto& S=G.S;
-    Batch Hero;Hero.Deform=true;Hero.SeasonId=Season;Hero.TileSeed=S.Seed;Hero.Reserve(11000);
-    const double Action=Captain.ActionTime>0?2.+1.-Captain.ActionTime/.66:-WorldTime*.15;
-    Hero.Person(WorldAt(S.Local,S.Player,8),Captain.Heading,Captain.Gait,Captain.Moving?1.:0.,0,S.Color,S.Hair,S.Hat,25,true,Action);
-    Hero.Bake(PlayerLayer,Base,0,true);
-    Batch Neighbors;Neighbors.Deform=true;Neighbors.SeasonId=Season;Neighbors.Reserve(G.Here().People.Num()*8500);
-    for(const auto& R:G.Here().People)
+    // Machines that turn. A whole town of them seen from high above takes long, and nobody can tell then whether it is done thirty or twelve times a second.
+    const double Began=FPlatformTime::Seconds();
+    if(LifeAt<0||Began-LifeAt>=FMath::Clamp(LifeCost*.0125,1./31.,.1))
     {
-        FVector2D& At=RenderPos.FindOrAdd(R.Id,R.Position);
-        double& Yaw=RenderYaw.FindOrAdd(R.Id,135.+R.Id*73);
-        double& Gait=RenderGait.FindOrAdd(R.Id,R.Id*1.79);
-        const FVector2D Old=At;
-        FVector2D DeltaTile=R.Position-At;
-        if(DeltaTile.Size()>4.)At=R.Position;
-        else At+=DeltaTile*(1.-FMath::Exp(-Dt*4.5));
-        double Speed=DeltaTile.Size();
-        bool Walking=Speed>.007;
-        if(Walking)
-        {
-            Yaw+=FMath::FindDeltaAngleDegrees(Yaw,FMath::RadiansToDegrees(FMath::Atan2(DeltaTile.Y,DeltaTile.X)))*(1.-FMath::Exp(-Dt*9.));
-            Gait+=(At-Old).Size()*7.3;
-        }
-        const auto Look=Avatar(PortraitIndex(R));
-        Neighbors.Person(WorldAt(Island,At,8),Yaw,Gait,Walking?FMath::Clamp(Speed*7.,.25,1.):0.,Look.Skin,Look.Coat,Look.Hair,Look.Hat,R.Age,false,-WorldTime*.15);
+        Batch Life;Life.Deform=true;Life.SeasonId=Season;Life.Reserve(24000);Life.Set(V::ZeroVector);
+        if(GTideFx&32)AddLife(Captain,Life,WorldTime);
+        Life.Bake(MotionLayer,Base,0,true);LifeAt=Began;const double Took=(FPlatformTime::Seconds()-Began)*1000.;LifeCost=FMath::Lerp(LifeCost,Took,.3);
+        if(Fx)Fx->Cost(5,Took);
     }
-    Neighbors.Bake(PeopleLayer,Base,0,true);
-    Batch Life;Life.Deform=true;Life.SeasonId=Season;Life.Reserve(24000);Life.Set(V::ZeroVector);
-    AddLife(Captain,Life,WorldTime);
-    Life.Bake(MotionLayer,Base,0,true);
-    Batch LampsGlow;LampsGlow.Deform=true;LampsGlow.Reserve(6000);
-    const double Hour=S.Minute/60.;
-    const bool Night=Captain.IsPlaying&&(Hour>17.55||Hour<6.6);
-    if(Night)for(auto& B:G.Here().Places)if(B.Ready()&&B.Online)
-    {
-        LampsGlow.Set(WorldAt(Island,Pt(B.Cell),2),B.Turn*90.);
-        if(B.Kind==Lamp)LampsGlow.Oval({-165,135,197},{8,8,12},0xffc870,8,5);
-        if(B.Kind==Beacon)
-        {
-            LampsGlow.Drum({0,0,589},63,63,72,0xffdf91,12);
-            continue;
-        }
-        if(IsRoad(B.Kind)||OpenTile(B.Kind)||B.Kind==Fence||B.Kind==Wind||B.Kind==Mill||B.Kind==Well)continue;
-        bool Shop=B.Kind==Market||B.Kind==Bakery||B.Kind==Cafe||B.Kind==JuiceBar||B.Kind==Creamery||B.Kind==Kitchen||B.Kind==Fishery;
-        bool Tall=B.Kind==Apt||B.Kind==Inn||B.Kind==School||B.Kind==Museum||B.Kind==Hall;
-        if(B.Kind==Warehouse||B.Kind==Workshop||B.Kind==Cannery||B.Kind==Loom||B.Kind==Ranch||B.Kind==Coop||B.Kind==Hive||B.Kind==Recycle||B.Kind==Farm||B.Kind==Greenhouse||B.Kind==Grove||B.Kind==Orchard)continue;
-        int Floors=FMath::Clamp((Tall?2:1)+B.Level-1,1,4);
-        const double Width=B.Kind==Home?314.:355.,Depth=B.Kind==Home?247.:278.;
-        const double H=Floors*(B.Kind==Home?161.:148.)+12;
-        for(int J=0;J<Floors;J++)for(int Side:{-1,1})
-        {
-            const double HH=Shop&&J==0?80:68,WW=Shop&&J==0?74:51;
-            double Z=18.+(J+.5)*H/Floors+7+HH*.11;
-            LampsGlow.Box({23-Depth*.5-12.7,Side*Width*.304,Z},{1.5,WW-5,HH*.68},(B.Id+J)%3?0xffcc78:0xffe4aa);
-        }
-    }
-    LampsGlow.Bake(LightsLayer,Glow,0,false);
-    if(S.Weather==Showers||S.Weather==Gale)
-    {
-        Batch Rain;Rain.Deform=true;Rain.Set(V::ZeroVector);Rain.Reserve(3500);
-        const int Count=S.Weather==Gale?180:120;
-        for(int I=0;I<Count;I++)
-        {
-            const double X=S.Player.X+Noise(I,7,991)*20.-10.;
-            const double Y=S.Player.Y+Noise(I,19,991)*20.-10.;
-            const double Fall=FMath::Frac(WorldTime*(S.Weather==Gale?1.9:1.4)+Noise(I,11,991));
-            V A=WorldAt(S.Local,P(X,Y),1000.-Fall*1050.);
-            V B=A+V(S.Weather==Gale?-65:-20,6,-130);
-            Rain.Tube(A,B,.75,0.1,S.Weather==Gale?0xa3d0d8:0xc4dfe0,3,false);
-            if(I%4==0&&Fall>.75)Rain.Ring(WorldAt(S.Local,P(X,Y),3),(Fall-.75)*125.+3.,1.2,0xdae4d3,10);
-        }
-        Rain.Bake(WeatherLayer,Glass,0,false);
-    }
-    else if(WeatherLayer)WeatherLayer->ClearAllMeshSections();
+    if(Fx)Fx->Shed();
+    AnimateLamps(Captain);
+    if(Streets)Streets->Glow(Nightfall());
+    if(Harbour)Harbour->Move(Captain,WorldTime);
+    Batch Features;Features.Deform=true;Features.SeasonId=Season;
+    for(auto* Module:Modules()){Features.Set(V::ZeroVector);Features.Surf=ESurf::Paint;Features.Sway=0;Module->Animate(Captain,Features,WorldTime);}
+    Features.Bake(FeatureMotion,Base,0,true);
 }
 
-void ACoastalScene::AddLife(AIslandCaptain& Captain,Batch& B,double Time)
+void ACoastalScene::Preview(AIslandCaptain& Captain,double Dt)
 {
-    const auto& S=Captain.Game.S;
-    auto& L=Captain.Game.Here();
-    for(const auto& Site:L.Places)if(Site.Ready()&&Site.Online)
+    if(Fx)Fx->Plan(Captain,Dt);
+    if(!Captain.Designing())
     {
-        B.Set(WorldAt(Island,Pt(Site.Cell),2),Site.Turn*90.);
-        if(Site.Kind==Mill)B.Fan({-127,0,312},Time*18.,184,true);
-        else if(Site.Kind==Wind)B.Fan({-60,0,576},Time*31.,239,false);
-        else if(Site.Kind==Coop)for(int I=0;I<3;I++)
+        if(GridOn){CursorLayer->ClearMeshSection(0);GridLayer->ClearAllMeshSections();GridOn=false;PlanningGridKey=MAX_uint32;}
+        Batch Cursor;Cursor.Set(V::ZeroVector);Cursor.Reserve(400);
+        if(Captain.Page==EPage::Play&&Captain.MouseOK&&Captain.Hover.P!=FIntPoint(-99,-99))
         {
-            double A=Time*.19+I*2.2;
-            B.Local({-140+FMath::Cos(A)*43.,-78+I*68.+FMath::Sin(A)*23.,0.},FRotator(0,Time*7.+I*81,0),.73);
-            B.Animal(V::ZeroVector,0,3,Time*.5+I);B.Set(WorldAt(Island,Pt(Site.Cell),2),Site.Turn*90.);
+            const auto& Hover=Captain.Hover;
+            const bool Target=Hover.Person||Hover.Node>=0||Hover.Place;
+            if(Target)
+            {
+                P At=Pt(Hover.P);
+                if(const auto* Resident=Captain.Game.Here().Person(Hover.Person))At=Resident->Position;
+                Cursor.Ring(WorldAt(Island,At,3),Hover.Person?69.:143.,3.5,0xc8e2b0,40,0,2*PI);
+            }
         }
-        else if(Site.Kind==Ranch)for(int I=0;I<2;I++)
+        if(Captain.Page==EPage::Play&&Captain.Moving&&!Captain.Route.IsEmpty())
         {
-            B.Local({-134,-90+I*158.,0},FRotator(0,130+FMath::Sin(Time*.16+I)*32.,0),.68);
-            B.Animal(V::ZeroVector,0,I,Time*.21+I);B.Set(WorldAt(Island,Pt(Site.Cell),2),Site.Turn*90.);
+            const auto End=Captain.Route.Last();
+            const V At=WorldAt(Island,Pt(End),3);
+            Cursor.Ring(At,39+FMath::Sin(WorldTime*4)*4,3,0xffd783,28);
+            for(int I=0;I<Captain.Route.Num();I+=2)Cursor.Disk(WorldAt(Island,Pt(Captain.Route[I]),2),5,0xdfe4bf,8);
         }
-        else if(Site.Kind==Hive)for(int I=0;I<4;I++)
-        {
-            double A=Time*1.9+I*1.57;
-            B.Oval({FMath::Cos(A)*91,FMath::Sin(A*1.27)*83,113+FMath::Sin(A*1.41)*29},{5,3,3},Saffron,6,3);
-        }
-        if(Site.Kind==Bakery||Site.Kind==Workshop||Site.Kind==Cannery)for(int I=0;I<3;I++)
-        {
-            double P=FMath::Frac(Time*.18+I/3.);
-            B.Oval({87+P*48,87+FMath::Sin(P*4)*8,371+P*162},{12+P*28,11+P*24,17+P*34},Mix(0xc0c4ae,0xe1e1ca,P),8,5,.09);
-        }
+        Cursor.Bake(CursorLayer,Glow,0,false);
+        return;
     }
-    B.Set(V::ZeroVector);
-    // Gulls circle at different heights, with a clear wing beat.
-    int Birds=S.Weather==Gale?2:6;
-    for(int I=0;I<Birds;I++)
-    {
-        double A=Time*.035+I*2*PI/Birds;
-        V At=WorldAt(Island,P(11+12*FMath::Cos(A),12*FMath::Sin(A)),550+I%3*85);
-        auto F=B.Frame;B.Local(At,FRotator(0,FMath::RadiansToDegrees(A)+90.,0));
-        double Flap=FMath::Sin(Time*2.6+I*1.8)*13.;
-        B.Oval({0,0,0},{15,6,6},Sail,8,4);
-        for(int Side:{-1,1}){B.Beam({0,0,0},{-4,Side*25.,Flap},6,3,Chalk);B.Beam({-4,Side*25.,Flap},{-16,Side*45.,Flap-7},5,2,0xa7bdbe);}
-        B.Tube({13,0,1},{21,0,0},3,0,Saffron,6);
-        B.Frame=F;
-    }
-    // Delivery carts follow the simulation's route and quantity, with continuous hour interpolation.
-    for(auto& C:S.Cargo)if(C.From==C.To&&C.From==Island&&C.Path.Num()>1)
-    {
-        const double Progress=1.-(C.Tick-FMath::Frac(S.Minute/60.))/FMath::Max(1,C.MaxTicks);
-        double At=FMath::Clamp(Progress,0.,.999)*double(C.Path.Num()-1);
-        const int N=FMath::Clamp(int(At),0,C.Path.Num()-2);
-        P Pos=FMath::Lerp(Pt(C.Path[N]),Pt(C.Path[N+1]),FMath::Frac(At));
-        P D=Pt(C.Path[N+1]-C.Path[N]);
-        B.Set(WorldAt(Island,Pos,12),FMath::RadiansToDegrees(FMath::Atan2(D.Y,D.X)));
-        B.Box({0,0,36},{100,60,12},Board);B.Crate({-5,0,41},.58,Goods[C.Item].Shade);
-        for(int Side:{-1,1}){B.Tube({0,Side*30.,23},{0,Side*39.,23},21,21,0x5c5143,10);B.Beam({43,Side*24.,36},{96,Side*24.,53},6,6,Wood);}
-    }
-    B.Set(V::ZeroVector);
-    if(Captain.BurstLife>0)
-    {
-        const double T=1.25-Captain.BurstLife;
-        const V At=WorldAt(Island,Pt(Captain.BurstAt),15);
-        C Color=Captain.BurstKind==7?0x8cd3d5:Captain.BurstKind==3?Board:Saffron;
-        for(int I=0;I<13;I++)
-        {
-            const double A=I*2.39996,Speed=37+Noise(I,9,7)*62;
-            V P0=At+V(FMath::Cos(A)*Speed*T,FMath::Sin(A)*Speed*T,20+118*T-84*T*T);
-            if(Captain.BurstKind==7)B.Oval(P0,{3,3,7},Color,5,3);
-            else B.Box(P0,V((1.-T/1.3)*(4+I%3*3)),I%3?Color:Chalk,FRotator(I*23+T*80,I*31+T*41,I*72));
-        }
-    }
-}
-
-void ACoastalScene::Preview(AIslandCaptain& Captain)
-{
-    if(!Captain.Planning())
-    {if(GridOn){GlassLayer->ClearMeshSection(0);CursorLayer->ClearMeshSection(0);GridOn=false;}return;}
     GridOn=true;FIntPoint Cell=Captain.Hover.P;if(!FMap::Inside(Cell))return;
-    Batch Ghost;Ghost.Set(V::ZeroVector);Ghost.Reserve(6000);
-    const int Code=Captain.BuildCode();
-    bool Valid=false;
-    if(Code==-2)Valid=Captain.Game.Here().At(Cell)!=nullptr;
-    else if(Code>=100)Valid=Coast(Island,Pt(Cell))>.75;
-    else Valid=Captain.Game.Quote(Code,Cell).Valid();
-    C Tint=Valid?0x58b999:0xdb5e4b;V Center=WorldAt(Island,Pt(Cell),10);
-    Ghost.Box(Center,V(486,486,9),Tint);
-    if(Code>=0&&Code<CountKinds&&Valid)
+    const FIntPoint CenterTile=Tide::Cell(Captain.Offset);
+    const uint32 GridKey=HashCombine(uint32(FMap::Id(CenterTile)),uint32(Captain.Game.Revision*131+Captain.Zone*17+int(Captain.Remove)));
+    if(GridKey!=PlanningGridKey)
     {
-        FTIPlace Fake;Fake.Kind=Captain.Plan;Fake.Cell=Cell;Fake.Style=Captain.Style;Fake.Level=1;Fake.Turn=Captain.Rotate;
-        Ghost.Build(Fake,Island,0);
+        PlanningGridKey=GridKey;
+        Batch Boxes;Boxes.Set(V::ZeroVector);Boxes.Reserve(24000);
+        const C ZoneColors[]={0x99bfa0,0x8bcdb4,0xd2cf78,0x92c4d0,0xebbc8d};
+        for(int X=-7;X<=7;X++)for(int Y=-7;Y<=7;Y++)
+        {
+            const FIntPoint Tile=CenterTile+FIntPoint(X,Y);
+            if(!FMap::Inside(Tile)||Coast(Island,Pt(Tile))<.7)continue;
+            const auto* Existing=Captain.Game.Here().At(Tile);
+            const int Zone=Captain.Game.Here().Zone(Tile);
+            const C Color=Existing?0x7f9e8d:ZoneColors[FMath::Clamp(Zone,0,4)];
+            const P Q=Pt(Tile);
+            const P A=Q+P(-.48,-.48),B=Q+P(.48,-.48),D=Q+P(.48,.48),E=Q+P(-.48,.48);
+            for(const auto& Edge:TArray<TPair<P,P>>{{A,B},{B,D},{D,E},{E,A}})
+                Boxes.Tube(WorldAt(Island,Edge.Key,2.6),WorldAt(Island,Edge.Value,2.6),.85,.85,Color,3,false);
+            if(Zone&&!Existing)
+            {
+                Boxes.Quad(WorldAt(Island,A,1.8),WorldAt(Island,B,1.8),WorldAt(Island,D,1.8),WorldAt(Island,E,1.8),ZoneColors[FMath::Clamp(Zone,0,4)]);
+            }
+        }
+        Boxes.Bake(GridLayer,Glass,0,false);
     }
-    Ghost.Bake(GlassLayer,Glass,0,false);
+    Batch Mark;Mark.Set(V::ZeroVector);Mark.Reserve(900);
+    if(!Captain.Planning())
+    {
+        // Nothing in hand: a frame around the building under the pointer. The one that was picked has its own, in IslandFxPlan.cpp.
+        auto Frame=[&](const FTIPlace& B,C Paint,double Thick)
+        {
+            const V M=LotRoot(Island,B).GetLocation()+V(0,0,22);const P Half=(B.Turn&1?P(HalfOf(B.Kind).Y,HalfOf(B.Kind).X):HalfOf(B.Kind))*Unit+P(12,12);
+            for(int I=0;I<4;++I)for(double Side:{-1.,1.})
+            {
+                const V Dir(Cardinal[I].X,Cardinal[I].Y,0),Way(-Dir.Y,Dir.X,0);const bool Along=FMath::Abs(Dir.X)>.5;
+                Mark.Box(M+Dir*(Along?Half.X:Half.Y)+Way*Side*((Along?Half.Y:Half.X)-62.),Along?V(Thick,124,9):V(124,Thick,9),Paint);
+            }
+        };
+        const auto& Land=Captain.Game.Here();
+        if(const auto* B=Land.At(Cell);B&&B->Id!=Captain.Chosen&&Captain.MouseOK)Frame(*B,0xffffff,9);
+    }
+    Mark.Bake(CursorLayer,Glow,0,false);
 }

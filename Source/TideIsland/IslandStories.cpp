@@ -4,77 +4,77 @@ namespace Tide
 {
 static const FPersonalStoryDefinition PersonalStories[]={
     {101,0,0,16,Carrot,3,Field,GrainSeed,6,35,
-        TEXT("门口的第一锅汤"),
-        TEXT("小满把一只旧陶碗放在窗台上。\n\n“大家刚忙完手里的活，还没认真坐下一起吃过饭。你下次收萝卜时，能留三根给我吗？不用挑最漂亮的，带着一点泥也好。”\n\n她已经把桌子擦好了，只等锅里有一点热气。"),
-        TEXT("小满把萝卜一根根洗净，笑着问你要不要留下喝一碗。临走时，她往你手里塞了一包麦种。“下一锅，咱们还能一起种。”")},
+        TEXT("胡萝卜"),
+        TEXT("“总统，地里胡萝卜匀我三根呗。客人点了烤鱼，我掀开锅才发现没配菜。总不能端一条光鱼上去吧。”\n\n“带泥的就行，我自己洗。”"),
+        TEXT("桂香当场给你切了一块鱼，烫得你直吸气。\n\n“这包麦种拿着，上回网购凑单买多了。盘子吃完搁水池里。”")},
     {102,0,1,40,Bread,2,Garden,TomatoSeed,4,70,
-        TEXT("窗边多一张凳子"),
-        TEXT("花圃边最近常有人停下来聊天。小满从窗里听见笑声，索性把小凳子搬了出去。\n\n“上回的汤，大家都说好。今天想简单一点，掰开面包分着吃。你带两个来，好不好？花开的时候，连等人的工夫都不觉得长。”"),
-        TEXT("面包在几双手里掰成小块，有人说起第一天靠岸时的风。小满把番茄种子分给你。“窗台还空着一角，明年也一起种点什么吧。”")},
+        TEXT("瓜子壳"),
+        TEXT("“我店门口花坛上天天坐一帮人嗑瓜子，壳扔一地，客人还以为我家不卫生。我说她们，她们说我管得宽。”\n\n“你给我拿两个面包来，我请她们吃。嘴占住了，总不嗑了吧？”"),
+        TEXT("面包吃完，瓜子接着嗑。桂香坐那儿跟她们聊了一下午，自己也嗑上了。\n\n“番茄种子，她们给的。我哪有空种，你拿去。”")},
     {103,0,2,72,Preserve,2,Greenhouse,MelonSeed,5,130,
-        TEXT("留给下一位邻居"),
-        TEXT("温室里亮起灯以后，小满一直惦记着入口那张空桌。\n\n“我想放个小筐，装上种子和一点能存久的吃食。下一位刚下船、还找不到家门的人，可以先拿走一份。”\n\n她请你带两罐海味罐头来。筐上那句‘慢慢来’，她写了又擦，最后还是留了下来。"),
-        TEXT("你们把罐头放在种子旁边。小满没有写捐赠人的名字，只在筐底压了一张小纸条。“刚来那天，你也帮过我。以后让别人也接住这份好意。”")},
+        TEXT("夜班饭"),
+        TEXT("“钟建国老婆回娘家了，他一个人在温室值夜班，顿顿泡面。我看不下去。”\n\n“你弄两瓶海鲜酱来，我拌好面给他送去，就说是总统府发的夜班补贴。说是我给的，他不好意思要。”"),
+        TEXT("第二天，钟建国拎着一袋哈密瓜种子来谢总统府。桂香接过来，转手就塞给你。\n\n“谢总统府，那不就是谢你。哎，面是我拌的啊，你跟他说一声。”")},
     {201,1,0,16,Timber,4,Pier,Bait,8,35,
-        TEXT("潮线边的小扶手"),
-        TEXT("海生站在栈桥边，比了比一段松动的扶手。\n\n“天一亮，总有人端着杯子过来看海。我想把这儿修牢些，别叫人伸手时扑个空。”\n\n他不急着开工，先把旧钉子一枚枚收好。带四份木料来，就能把这件小事做完。"),
-        TEXT("新的木扶手还带着树脂的气味。海生用手掌试了试，放心地点头，把几包鱼饵递给你。“哪天空下来，咱们就靠在这儿，看浮标慢慢漂。”")},
+        TEXT("栈道木板"),
+        TEXT("“板松了。”\n\n水生拿脚踢了踢，那块木板掉海里了。\n\n“现在没了。四块木头，我修。”"),
+        TEXT("修好了。水生在上头跳了两下，没断。\n\n“行。”\n\n他从桶里抓了把鱼饵给你，手也没擦。")},
     {202,1,1,40,Shell,6,Beach,Crab,2,75,
-        TEXT("退潮后的空盒子"),
-        TEXT("海水浴场开放后，海生找出一个边角磨白的小木盒。里面只有一颗不起眼的贝壳。\n\n“以前捡到好看的，总想着以后再装进去，结果盒子一直空着。现在人多了，想请大家各放一颗。”\n\n他想先收六颗，放在岸边供人慢慢看。"),
-        TEXT("六颗贝壳排在旧盒里，颜色并不一样，倒像六种不同的天气。海生把盒盖留在一旁。“不盖了，明天也许还有人带新的来。”")},
+        TEXT("贝壳"),
+        TEXT("“浴场一开，小孩都来找我要贝壳。我说海里有，自己捞。”\n\n“哭了。家长录像呢。”\n\n“六个，给我。”"),
+        TEXT("水生一人发一个。发到最后，那小孩说要大的。\n\n水生站了半天，把自己钥匙扣上那个拆下来了。\n\n“螃蟹，你拿两只走。”")},
     {203,1,2,72,Fish,5,Beacon,Pearl,1,140,
-        TEXT("灯亮后的晚饭"),
-        TEXT("灯塔完工那天，海生绕到海岸的另一头，看了很久才回来。\n\n“原来从那么远的地方，也能认出我们的岛。今晚想留一桌饭，谁收工晚都能来。”\n\n他请你带五条海鱼。灯替远处的人指路，饭桌也该给走近的人留个位置。"),
-        TEXT("饭香飘到窗外，远处的灯隔一会儿扫过海面。海生把一颗仔细包好的珍珠交给你。“原先总舍不得送。今天觉得，它该留给一个帮忙把灯点亮的人。”")},
+        TEXT("大鱼"),
+        TEXT("“灯塔一亮，晚上看得见海面。”\n\n“我看见它了。一米二那条。”\n\n“要五条鱼做饵。别告诉桂香。”"),
+        TEXT("水生天亮才回来，裤子湿到腰，手里什么都没有。手机也掉海里了，所以没有照片。\n\n“它吃了四条，走了。”他伸手比了比，这回比一米五还长。\n\n“网里就剩这个。”是颗珍珠。")},
     {301,2,0,16,Berry,4,Park,CarrotSeed,6,35,
-        TEXT("雨页的第一行"),
-        TEXT("雨晴在公园长椅上摊开一本新本子，第一行只写了‘今天的风’。\n\n“天气预报只记晴雨，我还想记一点别的。比如雨后山莓是什么味道，大家会往哪条小路走。”\n\n她想请你带四份山莓，一边尝，一边把这一天记下来。"),
-        TEXT("本子里多了几枚深红的小圆点。雨晴说，连味道也好像有了形状。“这一页送你记着。下回轮到萝卜长起来，我们再看看雨有没有换一种气味。”")},
+        TEXT("蓝莓实验"),
+        TEXT("“我在公园做一个对照实验：下过雨的蓝莓会不会更甜。原来有七颗样本。”\n\n“现在没有了。我中午没吃饭。”\n\n“请再给我四颗，这次我保证不吃。”"),
+        TEXT("吴敏把四颗蓝莓排成一排，编了号，拍了照，在表格里填上“3 号偏酸”，然后把 1、2、4 号吃了。\n\n“实验结束。”\n\n胡萝卜种子是对照组剩下的，归你。")},
     {302,2,1,40,Cloth,2,Grove,Juice,2,75,
-        TEXT("给风留个记号"),
-        TEXT("防风林里的风比码头轻一些，雨晴走过几次，还是说不清差在哪里。\n\n“想缝几条小布带，挂在不会伤到树枝的位置。人一眼就能看见风从哪里转弯。”\n\n她需要两匹棉布。颜色不必统一，远远望过去，能认出是谁选的就很好。"),
-        TEXT("布带在林间轻轻抖动，影子落进你们脚边。雨晴给你倒了两杯果汁。“原来把一件小事记下来，得先有人愿意陪你看一会儿。”")},
+        TEXT("风向标"),
+        TEXT("“我说昨天刮东风，方阿姨说她膝盖不疼，不刮。结果真没刮。气象专栏底下全是笑我的。”\n\n“给我两件 T 恤，挂在防风林里当风向标。以后用数据说话。”"),
+        TEXT("T 恤挂上了。吴敏站底下看了一下午，拍了四十张照片。\n\n方阿姨从旁边过：“哟，谁家衣服没收？”\n\n吴敏请你喝了两杯果茶，自己一口没动。")},
     {303,2,2,72,Honey,3,Museum,Preserve,2,130,
-        TEXT("一本借得走的海岛"),
-        TEXT("航海馆里有一张靠窗的小桌，雨晴想把那本天气手记留在那里。\n\n“里面还有好多空页。我一个人写不完，不过来岛上的人，也许各有一场舍不得忘的雨。”\n\n她想备一点蜂蜜水，等大家坐下翻书。请带三份蜂蜜来，第一页留给你写。"),
-        TEXT("你写完后，把笔放在下一页旁边。雨晴没有把本子收进柜子，只压上一块小石头。“这才像岛上的东西。谁路过，都能添一点自己的日子。”")},
+        TEXT("天气展位"),
+        TEXT("“我记天气记了四年，一千四百多条，全导出来打印了，海洋馆同意摆一个展位。可是没人看。”\n\n“我想在旁边放蜂蜜水，来喝的人总会看一眼吧。三份蜂蜜，够泡一壶。”"),
+        TEXT("头一天来了九个人，喝了九杯，翻资料的只有一个，是方阿姨。\n\n她从头翻到尾，指着一行说：“这天我膝盖疼。你看，对上了。”\n\n吴敏脸红到耳朵根，塞给你两瓶海鲜酱就走了。")},
     {401,3,0,16,Timber,5,Warehouse,Rock,4,40,
-        TEXT("修好那只旧木箱"),
-        TEXT("周木匠在仓库门口摆着一只缺角的木箱。木头已经旧了，箱底还牢靠。\n\n“扔了可惜。补一块板，拿来装大家暂时用不上的小物件，谁需要就来挑。”\n\n他要五份木料，也说好会把拆下来的钉子收干净，免得扎到路过的人。"),
-        TEXT("补上的木板颜色浅一些，周木匠却没涂漆。“看得出修过，才知道有人舍不得它。”他把整理出的石料递给你，箱子里已经有人放下第一只空花盆。")},
+        TEXT("货架"),
+        TEXT("“仓库那排货架谁装的？螺丝朝外，扎人。我拆了重做。”\n\n“五块木头。受潮的别拿来，受潮的我不要。”"),
+        TEXT("周师傅翻来覆去看你带来的木头，挑出一块扔到边上：“这也叫木头。”\n\n最后那块也用上了。\n\n几块压料的石头他嫌占地方，叫你搬走。")},
     {402,3,1,40,Chair,1,Workshop,Timber,8,85,
-        TEXT("坐着也能聊天"),
-        TEXT("工坊门口总有人站着说上半天话，周木匠看在眼里，先笑了。\n\n“做那么多事，怎么偏偏忘了坐下？想挑一张结实的椅子，放在门廊下，谁累了都能歇。”\n\n请从随身背包里交给他一张橡木椅。他要亲手试过每一条腿，才肯把它放出去。"),
-        TEXT("周木匠在椅子上坐了一会儿，又起身让给下一位邻居。“嗯，能听完一个长故事。”他把留好的木料交给你，说下次也帮你留个座。")},
+        TEXT("露营椅"),
+        TEXT("“徒弟说他做的露营椅跟我做的一样。一样？”\n\n“你随便拿一把来，谁做的都行。我当着他的面坐，坐给他看。”"),
+        TEXT("周师傅一屁股坐下去，椅子没响。他又使劲晃了两下，还是没响。徒弟在旁边举着手机憋着笑。\n\n“……木头好。”\n\n他塞给你八块木头：“不是他手艺好。”")},
     {403,3,2,72,Cloth,3,Inn,Chair,2,140,
-        TEXT("客房里的一点家常"),
-        TEXT("民宿的床铺齐齐整整，周木匠却觉得屋里还少一点有人住过的温度。\n\n“想给椅子做几块软垫。旅客晚上坐着写信，胳膊肘和背都能松快些。”\n\n三匹棉布就够。针脚慢一点没关系，重要的是，远道来的人会觉得这里有人惦记过他。"),
-        TEXT("第一位旅客把行李放下，就在软垫上坐了好久。周木匠把另两张椅子留给你。“剩下这些，放哪儿都行。岛这么大，总该有几处让人愿意多坐一会儿。”")},
+        TEXT("天台座椅"),
+        TEXT("“民宿找我要十二把椅子放天台，靠背要套旧 T 恤，说客人喜欢，好拍照。我不懂这个。”\n\n“三件拿来，徒弟他对象会弄。”"),
+        TEXT("椅子送过去，店长问是谁做的。周师傅说：“我徒弟。”说完就走，走得比平时快。\n\n晚上徒弟扛了两把椅子放你门口，说是师傅让送的，不许问为什么。")},
     {501,4,0,16,Grain,4,Mill,Flour,3,40,
-        TEXT("面粉落下的时候"),
-        TEXT("阿宁在磨坊旁等着听石磨转动，袖口上已经沾了一点白。\n\n“想试着做一份大家都吃得惯的早餐。先从最普通的小麦开始，做坏了也能知道哪里不对。”\n\n她请你带四份小麦。第一把面粉落下来时，你们可以一起看看它像不像一阵很小的雪。"),
-        TEXT("阿宁把面粉轻轻拢进碗里，给你也分了一份。“下次你要是先试成功，记得告诉我。要是没成功，也一起说，省得我再把同一炉烤黑。”")},
+        TEXT("面粉"),
+        TEXT("“总统救命！我辞职回岛开面包店，开业预告都发了，结果第一步就卡住了。面粉是从哪来的啊？是不是得先有麦子？”\n\n“给我四份呗，我跑通一下流程。别跟人说我问过这个。”"),
+        TEXT("磨出来了！毛毛捧着面粉拍了十七张照片，打了个喷嚏，又拍了第十八张。\n\n“这三份给你，封口费。”")},
     {502,4,1,40,Berry,5,Bakery,Bread,4,80,
-        TEXT("今天这一炉分着吃"),
-        TEXT("面包房的香味飘过街口，阿宁这回带来了写满修改的小纸条。\n\n“原味的已经像样了。想加一点山莓，不做得太甜，路过的人都掰一小块尝尝。”\n\n她需要五份山莓，还请你到时候诚实一点。‘好吃’可以说，‘再烤一会儿’也可以。"),
-        TEXT("有人说酸一点更好，有人偷偷又拿了半块。阿宁把剩下的面包包给你，纸条背面添上一行。“今天这一炉，值得再做一次。”")},
+        TEXT("蓝莓面包"),
+        TEXT("“前三炉糊了，第四炉没糊，没熟。我复盘了一下，问题出在原味太素，糊一点就看得出来。”\n\n“放蓝莓！深色的，糊了谁知道。来五份！”"),
+        TEXT("真没糊。毛毛愣了半天，问你是不是烤箱坏了。\n\n“四个给你！剩下的我寄给以前同事。哦，快递三天才到。算了，咱俩吃。”")},
     {503,4,2,72,Cheese,3,Cafe,Sandwich,3,135,
-        TEXT("留一份不用赶的早餐"),
-        TEXT("咖啡馆开门后，阿宁想留一张不催人起身的小桌。\n\n“有的人早晨忙，有的人一整天都忙。想让他们什么时候坐下，都能吃到一份像样的早餐。”\n\n请带三份奶酪来。她已经把面包切好，窗边最安静的那个位置也给你留着。"),
-        TEXT("三明治在盘里摆得有点歪，阿宁看了看，决定不再重摆。“先吃吧，凉了就不好了。”窗外的人来来往往，你们终于把这顿早饭吃得很慢。")},
+        TEXT("三明治"),
+        TEXT("“咖啡馆让我供早餐，早上六点送！六点！我以前这个点刚下班。”\n\n“菜单我想好了，就叫‘没睡醒三明治’。差三份芝士，求求了。”"),
+        TEXT("头一天卖了十一份，其中一份是她自己买的，说是冲销量。\n\n“有人给好评了！方阿姨，她说软，省牙。”\n\n给你留了三个，标签贴反了。")},
     {601,5,0,16,Rock,4,Pier,Shell,4,35,
-        TEXT("先画一条回来的路"),
-        TEXT("夏舟的画纸上有船、有岬角，唯独从码头回住处的那段还是空白。\n\n“刚来时光顾着看海，转个弯就认不出路。想在栈桥边摆几块小石头，让后来的人先知道该往哪儿走。”\n\n四份石料就够。箭头会画得很小，给迷路的人看见就好。"),
-        TEXT("石头排好后，夏舟沿着路走了一遍，回头时没再犹豫。她把海边捡来的贝壳交给你。“这次算认得路了。下次我也能去接别人。”")},
+        TEXT("路标"),
+        TEXT("“总统，问一下，我住哪来着？不是，我知道我住哪，就是导航一到栈道那边就飘。”\n\n“给我四块石头，我摆个箭头，省得老问你。”"),
+        TEXT("箭头摆好了，指着海。你帮他转了过来。\n\n“我说怎么越走越湿。”\n\n他兜里全是贝壳，抓了一把给你。")},
     {602,5,1,40,Juice,3,Station,Honey,2,85,
-        TEXT("等船的人也算邻居"),
-        TEXT("渡轮站的长椅上常坐着还没决定上哪儿去的人。夏舟认出了那种抱着行李的姿势。\n\n“想带几杯果汁过去。也许只是等一班船，也许会多问一句，这里有没有空房。”\n\n她请你准备三杯。要是人少，剩下的就留给最后下工的人。"),
-        TEXT("一个旅客接过杯子，问起了岛上的日落。夏舟没有急着介绍风景，先指了指身后的街。“从这条路走，你会遇见几个愿意慢慢回答的人。”")},
+        TEXT("迷路的粉丝"),
+        TEXT("“码头老有人找我问路，可能是我背着相机，看着像懂行的。”\n\n“我就给指了。现在有三个粉丝不知道在哪，还是我唯一的三个铁粉。给我三杯果茶，我去找，找着了赔个不是。”"),
+        TEXT("找着两个。第三个是自己走回来的，顺便把大鹏也带回来了。\n\n“他说我指的那条道出片。”\n\n蜂蜜是人家谢他的，分你两份。")},
     {603,5,2,72,Bread,4,Camp,CottonSeed,6,130,
-        TEXT("寄往明天的地址"),
-        TEXT("露营地挂起灯后，夏舟重新画了一张岛图。图上多了公园、面包的香味，还有几个没有写名字的小圆点。\n\n“这些地方，总有人会等你。我想请住帐篷的旅客一起吃顿晚饭，再问问他们，今天想把哪一处画进去。”\n\n请带四个面包来。她在纸角写下‘寄给明天到这里的人’，这次没有留空地址。"),
-        TEXT("每个人都在地图上添了一笔，夏舟最后画的是你们站着的地方。“以前总记着下一站。现在觉得，知道有人在这儿，也是一种很好的远行。”")}
+        TEXT("露营地晚餐"),
+        TEXT("“我那张返程票，上个月就过期了。走不走的，再说吧。”\n\n“今晚露营地来了四个人，跟我那会儿一样，什么都没带。四个面包有吗？我不是要留下来啊，我就是，嗯，面包。”"),
+        TEXT("那四个人吃完问码头怎么走。大鹏打开地图给他们标，哪段路晚上没灯也标了。你看了一眼，全对。\n\n“棉花种子你拿着，直播抽奖中的。地？我又没地，先种你那儿。”")}
 };
 
 const FPersonalStoryDefinition* PersonalStoryDefinition(int Id)
@@ -92,7 +92,7 @@ const FPersonalStoryDefinition* PersonalStoryFor(const FTIPerson& Person)
 FString StoryTitle(const FTIPerson& Person)
 {
     if(const auto* Definition=PersonalStoryFor(Person))return Definition->Title;
-    return Person.StoryArc>=0&&Person.StoryArc<6&&Person.StoryStage==3?TEXT("后来，成了家常"):TEXT("");
+    return Person.StoryArc>=0&&Person.StoryArc<6&&Person.StoryStage==3?TEXT("后续"):TEXT("");
 }
 
 FString StoryText(const FTIPerson& Person)
@@ -100,24 +100,25 @@ FString StoryText(const FTIPerson& Person)
     if(const auto* Definition=PersonalStoryFor(Person))return Definition->Request;
     if(Person.StoryArc<0||Person.StoryArc>=6||Person.StoryStage!=3)return {};
     static const TCHAR* Epilogues[]={
-        TEXT("小满窗台上的小筐时常空了又满。看见你路过，她会把门推开一点，问今天要不要留下一起吃饭。"),
-        TEXT("海生偶尔还会去摸一摸栈桥的扶手。远处的灯亮起来时，他总能在街上找到几个可以一起等晚饭的人。"),
-        TEXT("雨晴的本子添了许多不同的笔迹。她还会问你今天的风，只是现在，你们已经能接着上一次的话慢慢说。"),
-        TEXT("周木匠门廊下的椅子被坐得发亮。你坐下时，他会把手里的活放一放，给一个长故事留出工夫。"),
-        TEXT("阿宁仍会烤出边角深一点的面包，不过她已经知道，可以把不那么完美的一炉端给谁。窗边一直有你的位置。"),
-        TEXT("夏舟的地图上，回来的路画得最清楚。有人问起岛上有什么，她会先说起几个人的名字，其中也有你。")
+        TEXT("桂香的店现在要排队。你从门口过，她头都不抬：“后厨有你的，自己盛。”"),
+        TEXT("水生还在等那条鱼。昨天他说，有一米七了。"),
+        TEXT("吴敏的预报号涨到两千粉了。这个月她跟方阿姨的膝盖打平，各对了十一天。"),
+        TEXT("徒弟自己接活了。周师傅每天绕远路从他店门口过，说是凑步数。"),
+        TEXT("毛毛在店门口贴了张纸：糊的半价。半价的总是先卖完。"),
+        TEXT("大鹏现在给人指路，回回都对。就是自己回住处，偶尔还会走到码头去。")
     };
     return Epilogues[Person.StoryArc];
 }
 
 void FSim::RefreshPersonalStories()
 {
+    if(S.Day>0)return;
     for(auto& Land:S.Lands)if(Land.Owned)for(auto& Person:Land.People)
     {
         const auto* Definition=PersonalStoryFor(Person);
         if(!Definition||Person.ActiveStoryId||Person.Affinity<Definition->Affinity)continue;
         Person.ActiveStoryId=Definition->Id;
-        Log(FString::Printf(TEXT("%s有一件小事想请你帮忙。走近聊聊，听听「%s」。"),*Person.Name,Definition->Title),true);
+        Log(FString::Printf(TEXT("%s有新的请求：%s"),*Person.Name,Definition->Title),true);
         ++Revision;
     }
 }
@@ -128,35 +129,35 @@ static const FTILand* ResidentIsland(const FTISession& State,int PersonId)
     return nullptr;
 }
 
-static bool StoryRewardFits(const FTISession& State,const FPersonalStoryDefinition& Definition)
+static bool StoryRewardFits(const FTISession& State,int Room,const FPersonalStoryDefinition& Definition)
 {
     const int Reward=Definition.RewardItem;
     if(Reward<0||Definition.RewardQuantity<=0)return true;
     const int ProjectedItem=State.Pack[Reward]+Definition.RewardQuantity-(Reward==Definition.Item?Definition.Quantity:0);
     if(Reward>=GrainSeed)return ProjectedItem<=999;
     const int Removed=Definition.Item<GrainSeed?Definition.Quantity:0;
-    return State.BagSize()-Removed+Definition.RewardQuantity<=State.StockMax();
+    return State.BagSize()-Removed+Definition.RewardQuantity<=Room;
 }
 
 FString FSim::StoryRequirement(const FTIPerson& Person)const
 {
     const auto* Definition=PersonalStoryFor(Person);
-    if(!Definition)return Person.StoryArc>=0&&Person.StoryStage==3?TEXT("三段心愿都已完成，平常也来坐坐吧。"):FString();
+    if(!Definition)return Person.StoryArc>=0&&Person.StoryStage==3?TEXT("暂无其他请求"):FString();
     const auto* Land=ResidentIsland(S,Person.Id);
-    if(!Land)return TEXT("这位邻居目前不在岛上。");
+    if(!Land)return TEXT("不在当前岛屿");
     TArray<FString> Missing;
     if(Person.Affinity<Definition->Affinity)
-        Missing.Add(FString::Printf(TEXT("再熟悉一些，好感还差 %d（需要 %d）"),Definition->Affinity-Person.Affinity,Definition->Affinity));
-    else if(Person.ActiveStoryId!=Definition->Id)Missing.Add(TEXT("下次聊天时，听听对方的新心愿"));
+        Missing.Add(FString::Printf(TEXT("好感还差 %d（需 %d）"),Definition->Affinity-Person.Affinity,Definition->Affinity));
+    else if(Person.ActiveStoryId!=Definition->Id)Missing.Add(TEXT("需先上前交谈"));
     if(!Land->Built(Definition->Facility))
-        Missing.Add(FString::Printf(TEXT("让%s完工并开放"),Plans[Definition->Facility].Label));
+        Missing.Add(FString::Printf(TEXT("需先建成%s"),Plans[Definition->Facility].Label));
     const int Held=S.Pack[Definition->Item];
     if(Held<Definition->Quantity)
-        Missing.Add(FString::Printf(TEXT("随身再带%s ×%d（需要 %d，背包 %d）"),Goods[Definition->Item].Label,Definition->Quantity-Held,Definition->Quantity,Held));
-    if(Land->Id!=S.Local)Missing.Add(FString::Printf(TEXT("先前往%s找到对方"),Isle[Land->Id]));
-    else if(FVector2D::Distance(Person.Position,S.Player)>1.9)Missing.Add(TEXT("走到对方身边，亲手交给对方"));
-    if(!StoryRewardFits(S,*Definition))Missing.Add(TEXT("给酬谢留出背包空间"));
-    return Missing.IsEmpty()?TEXT("物品已带齐，可以亲手交付。不会占用今天的送礼次数。"):FString::Join(Missing,TEXT("\n"));
+        Missing.Add(FString::Printf(TEXT("%s还差 %d（背包 %d/%d）"),Goods[Definition->Item].Label,Definition->Quantity-Held,Held,Definition->Quantity));
+    if(Land->Id!=S.Local)Missing.Add(FString::Printf(TEXT("需前往%s"),Isle[Land->Id]));
+    else if(FVector2D::Distance(Person.Position,S.Player)>1.9)Missing.Add(TEXT("需靠近交付"));
+    if(!StoryRewardFits(S,BagRoom(),*Definition))Missing.Add(TEXT("背包空间不足"));
+    return Missing.IsEmpty()?TEXT("可交付"):FString::Join(Missing,TEXT("\n"));
 }
 
 bool FSim::CanCompletePersonalStory(int PersonId)const
@@ -166,17 +167,17 @@ bool FSim::CanCompletePersonalStory(int PersonId)const
     const auto* Definition=PersonalStoryFor(*Person);
     return Definition&&Person->ActiveStoryId==Definition->Id&&Person->Affinity>=Definition->Affinity&&
         Here().Built(Definition->Facility)>0&&Has(Definition->Item,Definition->Quantity)&&
-        FVector2D::Distance(Person->Position,S.Player)<=1.9&&StoryRewardFits(S,*Definition);
+        FVector2D::Distance(Person->Position,S.Player)<=1.9&&StoryRewardFits(S,BagRoom(),*Definition);
 }
 
 bool FSim::CompletePersonalStory(int PersonId)
 {
     auto* Person=Here().Person(PersonId);
-    if(!Person)return Fail(TEXT("先走到这位邻居所在的岛上，再亲手交付心愿物品"));
+    if(!Person)return Fail(TEXT("不在当前岛屿"));
     if(!CanCompletePersonalStory(PersonId))
     {
         const FString Requirement=StoryRequirement(*Person);
-        return Fail(Requirement.IsEmpty()?FString(TEXT("这位邻居没有待交付的个人心愿")):Requirement);
+        return Fail(Requirement.IsEmpty()?FString(TEXT("暂无请求")):Requirement);
     }
     const auto Definition=*PersonalStoryFor(*Person);
     // All requirements and the resulting bag occupancy are checked before mutation.
@@ -188,10 +189,11 @@ bool FSim::CompletePersonalStory(int PersonId)
     }
     Change(Grants,Definition.Cash);
     if(S.Wallet>=0)S.Insolvent=S.Negative=0;
+    Emit(EHappen::StoryDone,Definition.Id,Person->StoryStage+1,Person->Id,Cell(Person->Position));
     ++Person->StoryStage;Person->ActiveStoryId=0;Person->Mood=FMath::Min(100,Person->Mood+4);
     Award(18+Definition.Stage*6,1);
-    Log(FString::Printf(TEXT("与%s完成「%s」。%s"),*Person->Name,Definition.Title,Definition.Thanks),true);
-    Report(FString::Printf(TEXT("%s\n\n收到%s ×%d，酬谢 %d 元，声望 +1"),Definition.Thanks,Goods[Definition.RewardItem].Label,Definition.RewardQuantity,Definition.Cash));
+    Log(FString::Printf(TEXT("完成%s的请求：%s"),*Person->Name,Definition.Title),true);
+    Report(FString::Printf(TEXT("%s\n\n%s ×%d，+%s，人气 +1"),Definition.Thanks,Goods[Definition.RewardItem].Label,Definition.RewardQuantity,*Tide::Yuan(Definition.Cash)));
     RefreshPersonalStories();
     ++Revision;
     return true;

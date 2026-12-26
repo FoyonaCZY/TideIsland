@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.png binary
+*.wav binary
+*.uasset binary
+*.ttf binary
+Content/Island/Text.map binary
+Release/*.txt -text

@@ -1,6 +1,38 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
+#include "IslandFishing.h"
+#include "IslandGuide.h"
+#include "IslandPhoto.h"
+#include "IslandStorm.h"
+#include "IslandMuseum.h"
+#include "IslandFestival.h"
+#include "IslandTown.h"
+#include "IslandVisitors.h"
+#include "IslandPerks.h"
+#include "IslandHappenings.h"
+#include "IslandGroup.h"
+#include "IslandPets.h"
+#include "IslandRegulars.h"
+#include "IslandShops.h"
+#include "IslandCompany.h"
+#include "IslandNation.h"
+#include "IslandTreasury.h"
+#include "IslandEconomics.h"
+#include "IslandServices.h"
+#include "IslandTrade.h"
+#include "IslandTransit.h"
+#include "IslandAviation.h"
+#include "IslandPolitics.h"
+#include "IslandAbroad.h"
+#include "IslandAlarms.h"
+#include "IslandPress.h"
+#include "IslandAffairs.h"
+#include "IslandTeam.h"
+#include "IslandStamps.h"
+#include "IslandWorld.h"
+#include "IslandSea.h"
+#include "IslandSupply.h"
 #include "IslandData.generated.h"
 
 // Persistent domain records, no actor pointers. Grid positions use ~5 m squares.
@@ -12,38 +44,54 @@ constexpr int Dusk = 22*60;
 constexpr int TripMinutes = 30;
 constexpr int Islands = 3;
 constexpr int SeasonDays = 14;
-constexpr int Version = 6;
+constexpr int Version = 11;
+constexpr int CommunityProjectCount = 6;
 enum Item : int32 {
     Grain, Carrot, Tomato, Cotton, Pumpkin, Melon, Fish, Crab, Shell, Timber, Rock, Berry, Milk, Egg,
     Flour, Bread, Juice, Cheese, Cloth, Chair, Stew, Pie, Sandwich, Preserve, Pearl, Honey,
-    GrainSeed, CarrotSeed, TomatoSeed, CottonSeed, PumpkinSeed, MelonSeed, Bait, CountItems
+    GrainSeed, CarrotSeed, TomatoSeed, CottonSeed, PumpkinSeed, MelonSeed, Bait,
+    Coconuts, CoconutOil, Cane, Sugar, Vanilla, CannedFish, BottledWater, Ore, Cement, Fuel, SteelSheet, MachineParts, Medicine, CountItems
 };
+inline bool Storable(int I){return (I>=0&&I<GrainSeed&&I!=Bread&&I!=Juice&&I!=Stew&&I!=Pie&&I!=Sandwich)||(I>Bait&&I<CountItems);} // lies in a warehouse. Dishes are made where they are sold
 enum Kind : int32 {
     Road, Garden, Home, Apt, Market, Warehouse, Park, School, Clinic, Well, Recycle, Wind, Stop, Grove, Fence,
     Field, Farm, Coop, Ranch, Orchard, Hive, Fishery, Mill, Bakery, Creamery, JuiceBar, Loom, Workshop, Kitchen, Cannery,
-    Inn, Cafe, Pier, Museum, Beach, Camp, Beacon, Station, Hall, Fountain, Lamp, Greenhouse, CountKinds
+    Inn, Cafe, Pier, Museum, Beach, Camp, Beacon, Station, Hall, Fountain, Lamp, Greenhouse,
+    Solar, ParcelStation, EbikeDock, Barbecue, SurfShop, Hotel, Toilet, Vending, PhotoSign, Duck, Cinema, Court, Mast, Ferris, GiftShop,
+    HighRise, Social, Villa, Bazaar, Mall, BankHouse, GasStation, Offices, Overwater, DiveShop, Casino,
+    CoconutGrove, VanillaFarm, PearlFarm, CaneField, SugarMill, OilMill, FishCannery, Bottler, Shipyard, CementWorks, Phosphate, BoxYard,
+    College, Hospital, Police, FireHouse, PostOffice, TvStation, Stadium, NationalMuseum, Assembly, Capitol, CentralBank, Embassy, Patrol,
+    CargoPort, CruisePier, Airport, ControlTower, Diesel, Desal, Sewage, CableStation, SeaWall, Mangrove, Landfill, Statue, FlagPole, LaunchPad, DataCentre, CountKinds
 };
+// Where a building may stand. Shore: dry, close to the water. Quay: its front on land, its back in the water. Any: the sea is filled up for it.
+enum ESite : int32 {OnLand, OnShore, OnQuay, OnWater, OnAny};
 enum NodeType : int32 {Tree, Boulder, Fruit, Pool, TidePool, Vista, Litter, Wildflower};
 enum Weather : int32 {Sunny, Cloudy, Showers, Heat, Gale};
-enum Ledger : int32 {Sales, Lease, Guests, Export, Grants, DebtIn, Costs, Payroll, Upkeep, Interest, Construction, Freight, DebtOut, Events, CountLedger};
+enum Ledger : int32 {Sales, Lease, Guests, Export, Grants, DebtIn, Costs, Payroll, Upkeep, Interest, Construction, Freight, DebtOut, Events, Royalty, Online, Taxes, PublicSpend, Transit, Aid, Swapped, Purchases, CountLedger};
 enum Task : int32 {Off, Commute, Working, Shopping, Leisure, Recover, Builder, Studying, Retired, Merchant, Visiting};
 enum Policy : int32 {Normal, Green, Tourist, Trade};
 enum Theme : int32 {Coastal, Nordic, Tea, Port, Provence, CountStyles};
 enum Zone : int32 {Unzoned, Residential, Agriculture, District, Resort};
 struct Good { const TCHAR* Label; int Price; uint32 Shade; const TCHAR* Usage; };
-struct Blueprint { const TCHAR* Label; int Cost, Upkeep, Jobs, Hours, Group; uint32 Tint; const TCHAR* Info; };
+struct Blueprint { const TCHAR* Label; int Cost, Upkeep, Jobs, Hours, Group; uint32 Tint; const TCHAR* Info;
+    int Wide=1,Deep=1;    // cells along the front and away from it, before turning
+    int Site=OnLand;      // ESite
+    int Learn=0; };       // what half of the people working there must have learned: 0 nothing, 1 school, 2 college
 struct Formula { int Kind, A, NA, B, NB, Out, Qty; };
-struct Story { const TCHAR* Name; const TCHAR* Letter; const TCHAR* Goal; int Reward; };
-struct Dilemma {const TCHAR* Title; const TCHAR* Letter; const TCHAR* Option1; const TCHAR* Option2; int Cost; };
+struct Story { const TCHAR* Name; const TCHAR* Letter; int Reward; }; // Letter: what 老范 has to say about it
 extern const Good Goods[CountItems];
+bool Fetched(int Item);
 extern const Blueprint Plans[CountKinds];
 extern const Formula Recipes[];
 extern const int RecipeCount;
 extern const Story Chapters[];
 extern const int StoryCount;
-extern const Dilemma EventsList[];
-extern const int EventCount;
+constexpr int OpeningCount=99; // the joint projects of the resort stay closed
 extern const TCHAR* Names[];
+constexpr int NameCount=40;
+constexpr int StoreRoom=200; // crates in a warehouse
+extern const TCHAR* MenNames[NameCount];
+extern const TCHAR* WomenNames[NameCount];
 extern const TCHAR* Isle[Islands];
 extern const TCHAR* Styles[CountStyles];
 extern const TCHAR* Sky[5];
@@ -62,14 +110,29 @@ inline FIntPoint Cell(FVector2D P){return {static_cast<int32>(FMath::RoundToInt(
 inline FVector2D Pt(FIntPoint P){return FVector2D(P.X,P.Y);}
 inline int Range(FIntPoint A,FIntPoint B){return FMath::Abs(A.X-B.X)+FMath::Abs(A.Y-B.Y);}
 inline bool IsRoad(int K){return K==Road||K==Stop||K==Lamp;}
-inline bool IsHome(int K){return K==Home||K==Apt;}
-inline bool OpenTile(int K){return IsRoad(K)||K==Garden||K==Park||K==Field||K==Beach||K==Pier||K==Camp||K==Fountain;}
+inline bool IsHome(int K){return K==Home||K==Apt||K==HighRise||K==Social||K==Villa;}
+inline bool Large(int K){return K>=0&&K<CountKinds&&Plans[K].Wide*Plans[K].Deep>1;}
+using FCells=TArray<FIntPoint,TInlineAllocator<32>>;
+FIntPoint QuarterTurn(FIntPoint P,int Turn);
+void CellsOf(int Kind,FIntPoint At,int Turn,FCells& Out);        // At is the middle of the front row, which comes first
+FVector2D MiddleOf(int Kind,FIntPoint At,int Turn);              // of the whole lot, in cells
+FVector2D HalfOf(int Kind);                                      // from the middle to its edges in cells before turning: X away from the front, Y along it
+// What people did to the ground: sea filled up, lots levelled, decks above the water. The simulation lays it out anew whenever a town changes.
+// Coast() and Ground() know about it, so whoever asks for the shore or the height of the land sees it too.
+enum class EWork : uint8 {Fill,Level,Deck};
+struct FEarthwork {FVector2D Lo,Hi;EWork What=EWork::Fill;double High=0;}; // in cells
+void ShapeLand(int Island,TArray<FEarthwork> Works);             // does nothing when they are the same as before
+uint32 LandStamp(int Island);                                    // another number whenever the shape changed
+double WalkHeight(int Island,FVector2D P);                       // the ground, or the deck above it
+constexpr double DeckZ=64;                                       // where people walk above the water: decks, quays, bungalows
+inline bool OpenTile(int K){return IsRoad(K)||K==Garden||K==Park||K==Field||K==Beach||K==Pier||K==Fountain||K==Court;}
 double Coast(int Island, FVector2D P);
 double Ground(int Island, FVector2D P);
 FVector WorldAt(int Island, FVector2D P,double H=0);
 
 FString DateText(int Days);
 FString Cash(int Money);
+FString Yuan(int Money); // what the player reads. One unit of account is ten yuan.
 FString FormulaText(int Index);
 }
 
@@ -100,7 +163,17 @@ struct FTIPlace
     UPROPERTY() bool Protected=false;
     UPROPERTY() bool Online=true;
     UPROPERTY() bool Upgrade=false;
+    UPROPERTY() bool Repair=false;  // Hours are repairs, nothing gets better by them
+    UPROPERTY() int32 Combo=0; // bit per Tide::ECombo it is part of
+    UPROPERTY() int32 Pay=0;    // what a private place offers an unskilled hand a day, single units
+    UPROPERTY() int32 Budget=1; // 0 low, 1 middle, 2 high: wages, service and upkeep
+    UPROPERTY() int32 Height=0; // of the levelled ground under a large lot, cm
+    UPROPERTY() TArray<FIntPoint> Wet; // cells of a large lot that were sea
+    UPROPERTY() bool Soaked=false;       // the tide stands in it today
+    UPROPERTY() int32 Experts=0; // people from abroad who fill what nobody here has learned
+    bool Private() const {return Owner!=0;} // a resident, or -1 for a company
     UPROPERTY() FString Status;
+    mutable int32 ShopSlot=-1; // where its shop record was last found
     bool Ready() const {return Hours==0 && Online;}
     int Capacity() const;
     int JobSlots() const;
@@ -132,6 +205,7 @@ struct FTIPerson
     UPROPERTY() int32 Wish=0;
     UPROPERTY() int32 Trait=0;
     UPROPERTY() int32 Color=0;
+    UPROPERTY() int32 Face=-1;       // portrait number of somebody who was a regular guest before
     UPROPERTY() int32 Wage=0;
     UPROPERTY() int32 Balance=100;
     UPROPERTY() int32 Mood=74;
@@ -148,6 +222,21 @@ struct FTIPerson
     UPROPERTY() int32 Travel=0;
     UPROPERTY() int32 Shifts=0;
     UPROPERTY() int32 Business=0;
+    // Work, see IslandStaff.h
+    UPROPERTY() int32 Talent=-1;    // Tide::Talents, -1 = as it always was for this person
+    UPROPERTY() int32 Post=0;       // the place they were put in for good, 0 = wherever hands are missing
+    UPROPERTY() int32 Raise=0;      // tens of yuan a day on top of the usual
+    UPROPERTY() int32 Streak=0;     // days worked in a row
+    UPROPERTY() int32 AwayFor=0;    // ELeave, from the first to the last day below
+    UPROPERTY() int32 AwayFrom=0;
+    UPROPERTY() int32 AwayTo=0;
+    UPROPERTY() int32 Notice=0;     // the day they said they want to go
+    UPROPERTY() int32 Listened=0;   // the day of the last heart-to-heart
+    UPROPERTY() bool Resting=false; // has a job and is off today
+    UPROPERTY() int32 Learning=0;   // 0 none, 1 school, 2 college
+    UPROPERTY() int32 Studied=0;    // days towards the next of them
+    UPROPERTY() int32 Sick=0;       // days until well again
+    uint32 TravelKey=0;             // what Travel was worked out for, not saved
     UPROPERTY() int32 StoryArc=-1;
     UPROPERTY() int32 StoryStage=0;
     UPROPERTY() int32 ActiveStoryId=0;
@@ -165,6 +254,9 @@ struct FTIZoning
     UPROPERTY() FIntPoint Cell=FIntPoint::ZeroValue;
     UPROPERTY() int32 Kind=0;
     UPROPERTY() int32 Style=0;
+    UPROPERTY() int32 Want=-1;      // the one building this lot is let for, -1 = whatever pays
+    UPROPERTY() int32 Turn=0;
+    UPROPERTY() int32 Days=0;       // how long an investor would wait for the money
 };
 USTRUCT()
 struct FTIOrder
@@ -221,6 +313,18 @@ struct FTICommission
     UPROPERTY() int32 LastDay=0;
 };
 USTRUCT()
+struct FTICommunityProject
+{
+    GENERATED_BODY()
+    UPROPERTY() int32 Id=0;
+    UPROPERTY() int32 Stage=0;
+    UPROPERTY() bool Funded=false;
+    UPROPERTY() int32 HoursRemaining=0;
+    UPROPERTY() int32 QualifiedDays=0;
+    UPROPERTY() int32 UseToday=0;
+    UPROPERTY() int32 LastDay=0;
+};
+USTRUCT()
 struct FTILand
 {
     GENERATED_BODY()
@@ -238,7 +342,7 @@ struct FTILand
     UPROPERTY() int32 Waste=4;
     UPROPERTY() int32 Clean=92;
     UPROPERTY() int32 Visitors=0;
-    UPROPERTY() int32 VisitorLimit=20;
+    UPROPERTY() int32 VisitorLimit=400;
     UPROPERTY() int32 Policy=0;
     UPROPERTY() int32 Promotion=0;
     UPROPERTY() int32 Thirst=0;
@@ -251,6 +355,7 @@ struct FTILand
     UPROPERTY() int32 LastProduced=0;
     UPROPERTY() int32 LandTax=8;
     UPROPERTY() int32 Salary=18;
+    UPROPERTY() int32 RestDays=1;   // days off a week for everybody
     UPROPERTY() int32 ShipItem=0;
     UPROPERTY() int32 ShipTo=-1;
     UPROPERTY() int32 ShipBatch=0;
@@ -259,6 +364,13 @@ struct FTILand
     UPROPERTY() int32 Angling=0;
     UPROPERTY() int32 Peak=0;
     UPROPERTY() int32 AutoSell=-1;
+    UPROPERTY() TArray<int32> Steps;   // guests who walked over each cell today, by FMap::Id
+    UPROPERTY() TArray<int32> Traffic; // ten times the usual number per day
+    UPROPERTY() TArray<FIntPoint> Filled;  // land won from the sea
+    UPROPERTY() int32 Rents=1000;         // the market's level, per mille of the first day
+    UPROPERTY() int32 PayLaw=100;         // percent, the minimum wage
+    UPROPERTY() TArray<FIntPoint> Spoiled; // mined out, nothing grows here again
+    int ProjectStorageBonus=0; // Rebuilt from completed community projects after loading.
     FTIPlace* At(FIntPoint P);
     const FTIPlace* At(FIntPoint P) const;
     FTIPlace* ById(int N);
@@ -274,6 +386,7 @@ struct FTILand
     int Happy() const;
     int StockTotal() const;
     int StockCap() const;
+    int PileCap() const;                 // of one thing. No single crop may fill the whole store
     int AveragePrice(FIntPoint P) const;
     int Value(FIntPoint P) const;
     int Nearest(int Kind,FIntPoint P) const;
@@ -293,14 +406,18 @@ struct FTIDay
     UPROPERTY() int32 Tourists=0;
     UPROPERTY() int32 Reputation=0;
     UPROPERTY() int32 Population=0;
+    UPROPERTY() int32 Made=0;        // tens, everything the country earned, in both purses
+    UPROPERTY() int32 DollarsIn=0;   // tens of dollars
+    UPROPERTY() int32 DollarsOut=0;
+    UPROPERTY() int32 Reserves=0;    // at the end of the day
     int Net() const;
-    int OperatingNet() const;
+    int OperatingNet() const;                                        // everything but building, loans and changing one money into the other
 };
 USTRUCT()
 struct FTISession
 {
     GENERATED_BODY()
-    UPROPERTY() int32 Version=Tide::Version;
+    UPROPERTY() int32 Version=0; // set by StartGame. A default is not written to the file, so the default must never be a real version
     UPROPERTY() int32 Seed=173;
     UPROPERTY() int32 Next=1;
     UPROPERTY() int32 Local=0;
@@ -371,18 +488,60 @@ struct FTISession
     UPROPERTY() TArray<FTICargo> Cargo;
     UPROPERTY() TArray<FTIOrder> Orders;
     UPROPERTY() TArray<FTICommission> Commissions;
+    UPROPERTY() TArray<FTICommunityProject> CommunityProjects;
+    UPROPERTY() FTIGuide Guide;
+    UPROPERTY() FTIAlbum Album;
+    UPROPERTY() FTIStorm Storm;
+    UPROPERTY() FTIFishing Fishing;
+    UPROPERTY() FTIMuseum Museum;
+    UPROPERTY() FTIFestivals Festivals;
+    UPROPERTY() FTITown Town;
+    UPROPERTY() FTIVisitorBook VisitorBook;
+    UPROPERTY() FTIPerks Perks;
+    UPROPERTY() FTIHappenings Happenings;
+    UPROPERTY() FTIGroup Group;
+    UPROPERTY() FTIPets Pets;
+    UPROPERTY() FTIRegulars Regulars;
+    UPROPERTY() FTIMarket Market;
+    UPROPERTY() FTICompany Company;
+    UPROPERTY() FTISupply Supply;
+    UPROPERTY() FTINation Nation;
+    UPROPERTY() FTITreasury Treasury;
+    UPROPERTY() FTIEconomy Economy;
+    UPROPERTY() FTIServices Services;
+    UPROPERTY() FTITrade Trade;
+    UPROPERTY() FTITransit Transit;
+    UPROPERTY() FTIAviation Aviation;
+    UPROPERTY() FTIPolitics Politics;
+    UPROPERTY() FTIAbroad Abroad;
+    UPROPERTY() FTISea Sea;
+    UPROPERTY() FTIAlarms Alarms;
+    UPROPERTY() FTIPress Press;
+    UPROPERTY() FTIAffairs Affairs;
+    UPROPERTY() FTITeam Team;
+    UPROPERTY() FTIStamps Stamps;
+    UPROPERTY() FTIWorld World;
     UPROPERTY() TArray<FTIDay> History;
     UPROPERTY() TArray<FString> Letters;
     UPROPERTY() TArray<FString> Chronicle;
     UPROPERTY() FTIDay Today;
-    int Season() const {return ((Day-1)/Tide::SeasonDays)%4;}
+    int Term() const {return ((Day-1)/Tide::SeasonDays)%4;}                                      // quarter of the year: two dry ones, two wet ones
+    int Season() const {static const int Looks[4]={0,1,1,0};return Looks[Term()];}              // how trees and lawns look: in flower or in full leaf, never bare
+    int Crops() const {static const int Fields[4]={0,1,2,1};return Fields[Term()];}             // what the fields like, see FavoredSeason
     int Year() const {return (Day-1)/(Tide::SeasonDays*4)+1;}
     int Population() const;
     int Owned() const;
-    int Vigour() const {return 100 + 5 * (Level-1);}
+    int Vigour() const {return 100 + 5 * (Level-1) + (Perks.Steps.IsValidIndex(1)&&Perks.Steps[1]>=6?30:0);}
     int StockMax() const {return 60+30*Lot;}
     int BagSize() const;
 };
+namespace Tide
+{
+bool Covering(const FTIPlace& B,FIntPoint P);                    // does its lot take this cell
+FTransform LotRoot(int Island,const FTIPlace& B);               // the middle of its lot on the ground. The front is at local -X
+inline FVector2D MiddleOf(const FTIPlace& B){return MiddleOf(B.Kind,B.Cell,B.Turn);}
+template<class FDo> void ForCells(const FTIPlace& B,FDo&& Do){if(!Large(B.Kind)){Do(B.Cell);return;}FCells Lot;CellsOf(B.Kind,B.Cell,B.Turn,Lot);for(const FIntPoint& P:Lot)Do(P);}
+}
 UCLASS()
 class TIDEISLAND_API UIslandSave : public USaveGame
 {

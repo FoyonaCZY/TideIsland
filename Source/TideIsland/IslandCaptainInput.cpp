@@ -1,5 +1,17 @@
 #include "IslandCaptain.h"
+#include "IslandLines.h"
+#include "HarborIntro.h"
+#include "HarborGuide.h"
+#include "IslandGuide.h"
+#include "HarborFishing.h"
+#include "HarborPhoto.h"
+#include "HarborParty.h"
 #include "HarborHUD.h"
+#include "CoastalScene.h"
+#include "IslandCommunityArt.h"
+#include "IslandFlora.h"
+#include "ProceduralMeshComponent.h"
+#include "IslandClay.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
 #include "Engine/GameViewportClient.h"
@@ -18,7 +30,11 @@ FActionTile AIslandCaptain::Nearest(FVector2D Location,bool Human)const
         double Best=FromPlayer?.81:.31;
         for(auto& Person:L.People)
         {
+            // The scene lets people keep to the pavement and sit on chairs, so either place will do. Nobody talks to somebody who is indoors.
+            const auto* Drawn=Scene?Scene->RenderPos.Find(Person.Id):nullptr;
             double D=FVector2D::Distance(Location,Person.Position);
+            if(Scene&&!Scene->Seen(Person.Id)||Drawn&&(FVector2D::Distance(*Drawn,Person.Position)>1.85||FromPlayer&&D>1.88))continue;
+            if(Drawn)D=FMath::Min(D,FVector2D::Distance(Location,*Drawn));
             if(D<Best){Best=D;R.Person=Person.Id;R.P=Cell(Person.Position);}
         }
     }
@@ -38,79 +54,64 @@ FActionTile AIslandCaptain::Nearest(FVector2D Location,bool Human)const
             if(N.RestUntil<=Game.S.Day&&D<Best){Best=D;R.P=N.Cell;R.Place=0;R.Node=i;}
         }
     }
+    double Reach=FromPlayer?1.15:.46;
+    for(const auto* Module:Modules())Module->Nearest(*this,Location,R,Reach);
     return R;
 }
 FString AIslandCaptain::Prompt(const FActionTile& Target)const
 {
     auto& L=Game.Here();
-    if(auto* Person=L.Person(Target.Person))return FString(TEXT("和 "))+Person->Name+TEXT(" 聊聊");
+    if(Modules().IsValidIndex(Target.Module))return Modules()[Target.Module]->Prompt(*this,Target);
+    if(auto* Person=L.Person(Target.Person))return TEXT("交谈");
     if(auto* B=L.ById(Target.Place))
     {
-        if(B->Hours)return FString::Printf(TEXT("%s  ·  还需 %d 工时"),Plans[B->Kind].Label,B->Hours);
+        if(B->Hours)return FString::Printf(TEXT("施工中 %d 小时"),B->Hours);
         if(B->Kind==Field)
         {
-            if(B->Crop<0)return FString(TEXT("播种"))+Goods[Game.S.SelectedSeed].Label;
-            if(B->Ripe())return FString(TEXT("收获"))+Goods[B->Crop].Label;
-            return FString::Printf(TEXT("%s  ·  %s  ·  约 %d 小时"),Goods[B->Crop].Label,(B->WaterDay==Game.S.Day||Game.S.Weather==Showers)?TEXT("湿润"):TEXT("可浇水"),FMath::Max(1,GrowHours[B->Crop]-B->Growth/2));
+            if(B->Crop<0)return FString(TEXT("播种"));
+            if(B->Ripe())return FString(TEXT("收获"));
+            return B->WaterDay==Game.S.Day||Game.S.Weather==Showers?FString::Printf(TEXT("%d 小时后成熟"),FMath::Max(1,GrowHours[B->Crop]-B->Growth/2)):FString(TEXT("浇水"));
         }
-        if(!IsRoad(B->Kind))return FString(Plans[B->Kind].Label)+TEXT("  ·  查看");
+        if(!IsRoad(B->Kind))return FString(Plans[B->Kind].Label)+TEXT("");
     }
     if(L.Nodes.IsValidIndex(Target.Node))
     {
         auto& N=L.Nodes[Target.Node];
-        const TCHAR* What[]={TEXT("采集木料"),TEXT("开采石料"),TEXT("摘山莓"),TEXT("抛竿钓鱼"),TEXT("潮池赶海"),TEXT("登上观景台"),TEXT("清理沙滩"),TEXT("采野蜂蜜")};
-        return N.Kind==TidePool&&!Game.Low()?TEXT("涨潮  ·  等待退潮"):FString(What[N.Kind]);
+        const TCHAR* What[]={TEXT("修剪"),TEXT("清理"),TEXT("采摘"),TEXT("钓鱼"),TEXT("赶海"),TEXT("查看"),TEXT("捡垃圾"),TEXT("取蜂蜜")};
+        return N.Kind==TidePool&&!Game.Low()?TEXT("等待退潮"):FString(What[N.Kind]);
     }
-    if(Coast(L.Id,Game.S.Player)<1.75)return TEXT("岸边垂钓");
+    if(Coast(L.Id,Game.S.Player)<1.75)return TEXT("钓鱼");
     return TEXT("");
 }
 
 
-void AIslandCaptain::UpdateWalk(float Dt)
+void AIslandCaptain::MoveView(float Dt)
 {
-    auto& S=Game.S;
-    auto* PC=GetWorld()->GetFirstPlayerController();
-    FVector2D Direction=FVector2D::ZeroVector;
-    if(PC&&!Testing&&!Demo)
+    auto* PC=GetWorld()->GetFirstPlayerController();if(!PC)return;
+    auto& S=Game.S;auto Hold=[&](FKey K){return PC->IsInputKeyDown(K);};
+    auto* UI=Cast<AHarborHUD>(PC->GetHUD());const bool OverUI=UI&&UI->Over();
+    FVector2D Way(double(Hold(EKeys::W)||Hold(EKeys::Up))-double(Hold(EKeys::S)||Hold(EKeys::Down)),double(Hold(EKeys::D)||Hold(EKeys::Right))-double(Hold(EKeys::A)||Hold(EKeys::Left)));
+    if(Hold(EKeys::LeftControl)||Hold(EKeys::RightControl))Way=FVector2D::ZeroVector;
+    if(Edges&&Way.IsNearlyZero()&&MouseOK&&!Holding&&!Lensing.Keys&&Fullscreen())
     {
-        double F=PC->IsInputKeyDown(EKeys::W)-PC->IsInputKeyDown(EKeys::S);
-        double R=PC->IsInputKeyDown(EKeys::D)-PC->IsInputKeyDown(EKeys::A);
-        Direction=FVector2D(F,R).GetRotated(LiveYaw);
+        int W=0,H=0;PC->GetViewportSize(W,H);constexpr double Rim=2;
+        Way=FVector2D(double(Cursor.Y<=Rim)-double(Cursor.Y>=H-1-Rim),double(Cursor.X>=W-1-Rim)-double(Cursor.X<=Rim));
     }
-    if(!Direction.IsNearlyZero()){Pending=false;Route.Reset();}
-    double WalkSpeed=1.43+S.Boots*.13;
-    if(Fast)WalkSpeed*=1.67;
-    if(Game.Map().Linked(Cell(S.Player)))WalkSpeed*=1.18;
-    if(!Route.IsEmpty())
-    {
-        auto Delta=Pt(Route[0])-S.Player;
-        if(!Game.Map().Walk(Route[0])){Route.Reset();Pending=false;Game.Fail(TEXT("道路改变，已停止行走"));}
-        else if(Delta.Size()<=WalkSpeed*Dt+.015)
-        {
-            S.Player=Pt(Route[0]);Route.RemoveAt(0,1,EAllowShrinking::No);
-            if(Route.IsEmpty()&&Pending)
-            {
-                Pending=false;
-                if(!Intent.Person&&FVector2D::Distance(S.Player,Pt(Intent.P))>1.68)Game.Fail(TEXT("这里无法靠近目标"));
-                else Execute(Intent);
-            }
-        }
-        else Direction=Delta.GetSafeNormal();
-    }
-    Moving=!Direction.IsNearlyZero();
-    if(!Moving)return;
-    auto Delta=Direction.GetSafeNormal()*WalkSpeed*Dt;
-    auto From=S.Player;
-    auto Valid=[&](FVector2D P){return Game.Map().Stand(P)&&Coast(S.Local,P)>.24;};
-    if(Valid(S.Player+Delta))S.Player+=Delta;
-    else if(Valid(S.Player+FVector2D(Delta.X,0)))S.Player.X+=Delta.X;
-    else if(Valid(S.Player+FVector2D(0,Delta.Y)))S.Player.Y+=Delta.Y;
-    else if(!Route.IsEmpty()){Pending=false;Route.Reset();Game.Fail(TEXT("到不了那边，换条路试试"));}
-    double Travel=FVector2D::Distance(From,S.Player);
-    Heading+=FMath::FindDeltaAngleDegrees(Heading,FMath::RadiansToDegrees(FMath::Atan2(Direction.Y,Direction.X)))*FMath::Min(1.f,Dt*17.f);
-    Gait+=Travel*7.3;
-    Step+=Travel;
-    if(Step>.54){Step=0;Sfx(0);}
+    const double Pace=6.4*FMath::Clamp(LiveZoom/5350.,.3,2.6)*(Fast?2.:1.);
+    const FVector2D Want=Way.IsNearlyZero()?FVector2D::ZeroVector:Way.GetSafeNormal().GetRotated(LiveYaw)*Pace;
+    Glide+=(Want-Glide)*(1.-FMath::Exp(-Dt*(Want.IsNearlyZero()?12.:9.)));if(Want.IsNearlyZero()&&Glide.Size()<.02)Glide=FVector2D::ZeroVector;
+    S.Player+=Glide*Dt;
+    // The right button takes hold of the ground, and the ground stays under the pointer.
+    const bool Down=Hold(EKeys::RightMouseButton);
+    if(Down&&!Holding&&!OverUI&&MouseOK){Holding=1;Grab=Point;GrabAt=Cursor;}
+    else if(Down&&Holding==1&&FVector2D::Distance(Cursor,GrabAt)>6)Holding=2;
+    if(Holding==2&&MouseOK){S.Player=Grab-(Point-Cam);Cam=S.Player;Glide=FVector2D::ZeroVector;}
+    const bool Tapped=!Down&&Holding==1;if(!Down)Holding=0;
+    if(Hold(EKeys::MiddleMouseButton)){if(Twisting)S.Camera+=(Cursor.X-Twist)*.22;Twisting=true;Twist=Cursor.X;}else Twisting=false;
+    S.Camera+=(double(Hold(EKeys::E))-double(Hold(EKeys::Q)))*Dt*85.;
+    S.Player.X=FMath::Clamp(S.Player.X,-11.,26.);S.Player.Y=FMath::Clamp(S.Player.Y,-21.,21.);
+    if(Designing())Offset=S.Player;
+    if(Tapped&&Designing())Back(); // pressed and let go without dragging: put the tool away
 }
 void AIslandCaptain::Paint()
 {
@@ -119,68 +120,175 @@ void AIslandCaptain::Paint()
     LastPaint=P;
     if(Remove)
     {
-        if(auto* B=Game.Here().At(P)){Focus=B->Id;Confirm=3;Show(EPage::Confirm);}
-        else Game.Fail(TEXT("这里没有可以出售的设施"));
+        const auto* B=Game.Here().At(P);
+        if(!B&&Game.Here().Zone(P)){if(Game.Paint(P,0,0))Sfx(3);}
+        else if(!B)Game.Fail(TEXT("未选中建筑"));
+        // Small things go at once, anything that hurts asks first.
+        else if(B->Level==1&&(IsRoad(B->Kind)||B->Kind==Garden||B->Kind==Grove||B->Kind==Fence||(B->Kind==Field&&B->Crop<0))){if(Game.SellBuilding(B->Id))Sfx(3);}
+        else {Focus=B->Id;Confirm=3;Show(EPage::Confirm);}
     }
     else if(Zone>=0){if(Game.Paint(P,Zone,Style))Sfx(2);}
-    else if(Game.Build(Plan,P,Style,Rotate)){Sfx(3);++BuiltAt;}
+    else if(Carry)
+    {
+        const int Id=Carry;
+        if(!Game.Relocate(Id,P,Rotate))return;
+        Sfx(3);DropTool();Show(EPage::Build);Chosen=Id;
+    }
+    else if(Letting()){if(Game.LetLot(Plan,P,Style,Rotate))Sfx(2);}
+    else if(const bool Gift=Granting();Game.Build(Plan,P,Style,Rotate)){Sfx(3);++BuiltAt;if(Gift)Show(EPage::Play);}
 }
+bool AIslandCaptain::Letting()const{return Let&&Tide::Leasable(Plan)&&!Granting();}
+bool AIslandCaptain::Granting()const{const auto& Q=Game.S.Economy.Grant;return Q.Id&&Q.Building==Plan;}
+void AIslandCaptain::DropTool(){Carry=0;Zone=-1;Remove=false;}
 bool AIslandCaptain::ClickGame(double X,double Y)
 {
-    if(Page==EPage::Fishing){Reel();return true;}
+    if(Page==EPage::Fishing)return true;
     if(!IsPlaying||!MouseOK)return false;
     if(Planning()){LastPaint={-99,-99};Paint();return true;}
+    if(Page==EPage::Build)
+    {
+        const auto* B=Game.Here().ById(Aim().Place);
+        Chosen=B&&B->Id!=Chosen?B->Id:0;if(Chosen)Sfx(SfxTick);
+        return true;
+    }
     if(Page!=EPage::Play)return false;
+    const FActionTile Goal=Aim();
+    // A ship in the strait: that is where the money passes by
+    if(!Goal.Place&&Goal.Node<0&&!Goal.Person&&Goal.Module<0&&Scene&&Scene->Lines)
+    {
+        FVector From,Way;auto* PC=GetWorld()->GetFirstPlayerController();
+        if(PC&&PC->DeprojectScreenPositionToWorld(Cursor.X,Cursor.Y,From,Way)&&Scene->Lines->ShipUnder(From,Way)){Sfx(SfxPress);Show(EPage::Transit);return true;}
+    }
+    Route.Reset();Pending=false;Execute(Goal);return true;
+}
+FActionTile AIslandCaptain::Aim()const
+{
     auto* PC=GetWorld()->GetFirstPlayerController();
     FActionTile Goal=Hover;
-    if(PC)
+    if(PC&&Scene&&Goal.Module<0)
     {
-        // Project the upper torso as well as the ground so clicking a visible head selects the resident.
-        double Best=FMath::Clamp(110000./LiveZoom,13.,44.);
-        for(auto& R:Game.Here().People)
+        FVector Ray,Direction;
+        if(PC->DeprojectScreenPositionToWorld(Cursor.X,Cursor.Y,Ray,Direction))
         {
-            FVector2D Out;
-            if(PC->ProjectWorldLocationToScreen(WorldAt(Game.S.Local,R.Position,115),Out))
+            double Best=DBL_MAX;
+            auto Intersect=[&](const FBox& Bounds,double& At)
             {
-                double D=FVector2D::Distance(Cursor,Out);
-                if(D<Best){Goal.P=Cell(R.Position);Goal.Person=R.Id;Best=D;}
-            }
-        }
-        if(!Goal.Person&&!Goal.Place&&Goal.Node<0)
-        {
-            double Closest=FMath::Clamp(166000./LiveZoom,17.,68.);
-            for(auto& B:Game.Here().Places)
-            {
-                if(OpenTile(B.Kind))continue;
-                FVector2D Out;
-                if(PC->ProjectWorldLocationToScreen(WorldAt(Game.S.Local,Pt(B.Cell),150),Out))
+                double Near=0,Far=50000.;
+                for(int Axis=0;Axis<3;Axis++)
                 {
-                    double D=FVector2D::Distance(Cursor,Out);
-                    if(D<Closest){Goal.P=B.Cell;Goal.Place=B.Id;Closest=D;}
+                    if(FMath::Abs(Direction[Axis])<.000001)
+                    {
+                        if(Ray[Axis]<Bounds.Min[Axis]||Ray[Axis]>Bounds.Max[Axis])return false;
+                        continue;
+                    }
+                    double A=(Bounds.Min[Axis]-Ray[Axis])/Direction[Axis],B=(Bounds.Max[Axis]-Ray[Axis])/Direction[Axis];
+                    if(A>B)Swap(A,B);
+                    Near=FMath::Max(Near,A);Far=FMath::Min(Far,B);
+                    if(Far<Near)return false;
+                }
+                At=Near;return Far>=0;
+            };
+            auto Triangle=[&](const FVector& A,const FVector& B,const FVector& D,double& RayDepth)
+            {
+                const FVector Edge=B-A,Other=D-A;
+                const FVector Cross=FVector::CrossProduct(Direction,Other);
+                const double Determinant=FVector::DotProduct(Edge,Cross);
+                if(FMath::Abs(Determinant)<.0000001)return false;
+                const double Inverse=1./Determinant;
+                const FVector From=Ray-A;
+                const double U=FVector::DotProduct(From,Cross)*Inverse;
+                if(U<0||U>1)return false;
+                const FVector Q=FVector::CrossProduct(From,Edge);
+                const double V=FVector::DotProduct(Direction,Q)*Inverse;
+                if(V<0||U+V>1)return false;
+                RayDepth=FVector::DotProduct(Other,Q)*Inverse;
+                return RayDepth>=0&&RayDepth<50000.;
+            };
+            auto MeshHit=[&](UProceduralMeshComponent* Mesh,double& Hit)
+            {
+                const FTransform Transform=Mesh->GetComponentTransform();
+                bool Any=false;Hit=DBL_MAX;
+                for(int Section=0;Section<Mesh->GetNumSections();Section++)if(const auto* Part=Mesh->GetProcMeshSection(Section))
+                {
+                    if(!Part->bSectionVisible)continue;
+                    for(int Index=0;Index+2<Part->ProcIndexBuffer.Num();Index+=3)
+                    {
+                        const FVector A=Transform.TransformPosition(FVector(Part->ProcVertexBuffer[Part->ProcIndexBuffer[Index]].Position));
+                        const FVector B=Transform.TransformPosition(FVector(Part->ProcVertexBuffer[Part->ProcIndexBuffer[Index+1]].Position));
+                        const FVector D=Transform.TransformPosition(FVector(Part->ProcVertexBuffer[Part->ProcIndexBuffer[Index+2]].Position));
+                        double At=0;
+                        if(Triangle(A,B,D,At)&&At<Hit){Hit=At;Any=true;}
+                    }
+                }
+                return Any;
+            };
+            for(int I=0;I<Game.Here().Places.Num()&&I<Scene->Houses.Num();I++)
+            {
+                const auto& Building=Game.Here().Places[I];
+                if(OpenTile(Building.Kind)||Building.Kind==Fence||!Scene->Houses[I])continue;
+                double At=0;
+                if(Intersect(Scene->Houses[I]->Bounds.GetBox(),At)&&At<Best&&MeshHit(Scene->Houses[I],At)&&At<Best)
+                {
+                    Best=At;Goal=FActionTile();Goal.P=Building.Cell;Goal.Place=Building.Id;
+                }
+                if((Building.Kind==Grove||Building.Kind==Orchard)&&Scene->Flora)
+                {
+                    // Trees and berry rows are instanced, so test their crowns directly.
+                    const FVector Middle=WorldAt(Game.S.Local,Pt(Building.Cell),0);
+                    if(Intersect(FBox(Middle-FVector(260,260,20),Middle+FVector(260,260,470)),At)&&At<Best&&Scene->Flora->Trace(Building,Game.S.Local,Game.S.Season(),Ray,Direction,At)&&At<Best)
+                    {
+                        Best=At;Goal=FActionTile();Goal.P=Building.Cell;Goal.Place=Building.Id;
+                    }
+                }
+            }
+            // Joint projects are drawn after the places. A click anywhere on them means the site they stand on.
+            const auto Marks=Tide::Clay::Landmarks(Game,Game.S.Local);
+            for(int I=0;I<Marks.Num();I++)
+            {
+                const int Layer=Game.Here().Places.Num()+I;double At=0;if(!Scene->Houses.IsValidIndex(Layer)||!Scene->Houses[Layer])continue;
+                if(Intersect(Scene->Houses[Layer]->Bounds.GetBox(),At)&&At<Best&&MeshHit(Scene->Houses[Layer],At)&&At<Best)
+                {
+                    Best=At;Goal=FActionTile();Goal.P=Marks[I].Cell;Goal.Node=Game.Here().Nodes.IndexOfByPredicate([&](const auto& Entry){return Entry.Cell==Marks[I].Cell;});
+                }
+            }
+            for(int I=0;I<Game.Here().Nodes.Num();I++)
+            {
+                const auto& Node=Game.Here().Nodes[I];
+                if(Node.RestUntil>Game.S.Day||Node.Kind==Pool||Node.Kind==TidePool)continue;
+                if(Node.Kind==Vista&&Marks.ContainsByPredicate([&](const auto& Mark){return Mark.Cell==Node.Cell;}))continue;
+                double Radius=Node.Kind==Tree?230.:Node.Kind==Boulder?110.:Node.Kind==Fruit?82.:Node.Kind==Vista?112.:47.;
+                double Height=Node.Kind==Tree?590.:Node.Kind==Vista?190.:Node.Kind==Boulder?116.:Node.Kind==Fruit?102.:43.;
+                const FVector Center=WorldAt(Game.S.Local,Pt(Node.Cell),0);
+                double At=0;
+                if(Intersect(FBox(Center-FVector(Radius,Radius,0),Center+FVector(Radius,Radius,Height)),At)&&At<Best)
+                {
+                    Tide::Clay::Batch Object;Object.Detail=0;Object.SeasonId=Game.S.Season();
+                    Object.Object(Node,Game.S.Local,Game.S.Day,Game.Low());
+                    double Hit=DBL_MAX;
+                    for(int Index=0;Index+2<Object.Ind.Num();Index+=3)
+                    {
+                        double RayDepth=0;
+                        if(Triangle(Object.Pos[Object.Ind[Index]],Object.Pos[Object.Ind[Index+1]],Object.Pos[Object.Ind[Index+2]],RayDepth))Hit=FMath::Min(Hit,RayDepth);
+                    }
+                    if(Hit<Best){Best=Hit;Goal=FActionTile();Goal.P=Node.Cell;Goal.Node=I;}
+                }
+            }
+            for(const auto& Resident:Game.Here().People)
+            {
+                auto At=Resident.Position;if(const auto* Rendered=Scene->RenderPos.Find(Resident.Id))At=*Rendered;else if(!Scene->Seen(Resident.Id))continue;
+                const FVector Center=WorldAt(Game.S.Local,At,8);
+                double RayDepth=0;
+                if(Intersect(FBox(Center-FVector(33,33,0),Center+FVector(33,33,Resident.Age<18?144.:198.)),RayDepth)&&RayDepth<Best)
+                {
+                    Best=RayDepth;Goal=FActionTile();Goal.P=Cell(Resident.Position);Goal.Person=Resident.Id;
                 }
             }
         }
     }
-    Route.Reset();Pending=false;Execute(Goal);return true;
+    return Goal;
 }
 bool AIslandCaptain::Release(){LastPaint={-99,-99};return true;}
-void AIslandCaptain::StartFishing(FIntPoint P)
-{
-    if(!Game.Cast(P))return;
-    Hook=P;CatchTime=T;
-    TargetFish=.33+Game.Roll(36)/100.;
-    FishWidth=.138+Game.S.Rod*.025;Show(EPage::Fishing);
-    Deadline=T+16;Sfx(7);
-}
-double AIslandCaptain::Bobber()const{return .5-.48*FMath::Cos((T-CatchTime)*3.45);}
-void AIslandCaptain::Reel()
-{
-    if(Page!=EPage::Fishing)return;
-    double D=FMath::Abs(Bobber()-TargetFish);
-    int Rating=T>Deadline?0:D<FishWidth*.41?2:D<FishWidth?1:0;
-    Game.Catch(Hook,Rating);Show(EPage::Play);ActionTime=.47;
-    if(Rating)Sfx(4);
-}
+void AIslandCaptain::StartFishing(FIntPoint P){Harbor::BeginFishing(*this,P);}
 void AIslandCaptain::HandleInput(float Dt)
 {
     auto* PC=GetWorld()->GetFirstPlayerController();if(!PC)return;
@@ -191,116 +299,105 @@ void AIslandCaptain::HandleInput(float Dt)
     bool WheelUp=Press(EKeys::MouseScrollUp),WheelDown=Press(EKeys::MouseScrollDown);
     int Wheel=int(WheelUp)-int(WheelDown);
     Fast=Hold(EKeys::LeftShift)||Hold(EKeys::RightShift);
+    if(Page==EPage::Film){if(Left||Right||Press(EKeys::AnyKey))Harbor::EndFilm(*this);return;}
     if(Press(EKeys::Escape)){Back();return;}
-    if(Page==EPage::Fishing)
+    if(Page==EPage::Fishing){Harbor::FishingInput(*this,Dt);return;}
+    if(Page==EPage::Shift)
     {
-        if(Press(EKeys::E)||Left||Press(EKeys::SpaceBar)||T>Deadline)Reel();
+        const FKey Digits[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five},Pads[]={EKeys::NumPadOne,EKeys::NumPadTwo,EKeys::NumPadThree,EKeys::NumPadFour,EKeys::NumPadFive};
+        for(int I=0;I<5;++I)if(Press(Digits[I])||Press(Pads[I]))Command(TEXT("ShiftMake"),I);
+        if(Press(EKeys::SpaceBar))Command(TEXT("ShiftHit"));
+        if(ReturnKey&&Rush.Stage==3){Command(TEXT("ShiftDone"));return;}
+        if(Left&&UI)UI->Click();
         return;
     }
+    if(Page==EPage::Postcard)
+    {
+        auto& Q=Harbor::Finder;
+        FVector2D Walk(double(Hold(EKeys::W))-double(Hold(EKeys::S)),double(Hold(EKeys::D))-double(Hold(EKeys::A)));
+        Q.At+=Walk.GetRotated(LiveYaw)*(Dt*Q.Zoom*.0011);
+        const FVector2D Off=Q.At-Game.S.Player;if(Off.Size()>14.)Q.At=Game.S.Player+Off.GetSafeNormal()*14.;
+        Q.Yaw+=(double(Hold(EKeys::E)||Hold(EKeys::Right))-double(Hold(EKeys::Q)||Hold(EKeys::Left)))*Dt*62.;
+        Q.Pitch=FMath::Clamp(Q.Pitch+(double(Hold(EKeys::R)||Hold(EKeys::Up))-double(Hold(EKeys::F)||Hold(EKeys::Down)))*Dt*26.,-72.,-9.);
+        if(Wheel)Q.Zoom=FMath::Clamp(Q.Zoom*FMath::Pow(.88,double(Wheel)),900.,9500.);
+        if(Press(EKeys::SpaceBar)||Press(EKeys::F12)){Command(TEXT("Shutter"));return;}
+        if(Right){Back();return;}
+        if(Left&&UI)UI->Click();
+        return;
+    }
+    if(Page==EPage::Festival&&Party.Stage){Harbor::PartyKeys(*this,*PC,Left);return;}
+    if(Page==EPage::Errand)
+    {
+        double F=double(Hold(EKeys::W)||Hold(EKeys::Up))-double(Hold(EKeys::S)||Hold(EKeys::Down)),Rt=double(Hold(EKeys::D)||Hold(EKeys::Right))-double(Hold(EKeys::A)||Hold(EKeys::Left));
+        Steer=FVector2D(F,Rt).GetRotated(LiveYaw);
+        if(Left&&UI&&Errand.Stage==3){UI->Click();return;}
+        if(Left&&UI&&Cursor.Y<150*UI->Sc&&Cursor.X<140*UI->Sc){UI->Click();return;}
+        if(Steer.IsNearlyZero()&&Hold(EKeys::LeftMouseButton)&&MouseOK){const FVector2D Toward=Point-Game.S.Player;if(Toward.Size()>.35)Steer=Toward.GetSafeNormal();}
+        Fast=Fast||Hold(EKeys::SpaceBar);
+        if(ReturnKey&&Errand.Stage==3)Command(TEXT("ErrandDone"));
+        return;
+    }
+    if(Left&&Page==EPage::Museum&&UI&&!Harbor::OnButton(*UI)&&Harbor::TankTap(*this)){Sfx(7);return;}
     if(Left&&UI&&UI->Click())return;
+    if(Harbor::FishLogKeys(*this))return;
     if(Page==EPage::Title){if(ReturnKey)Show(EPage::NewGame);return;}
     if(Page==EPage::NewGame){if(ReturnKey)StartNew();return;}
     if(Page==EPage::Confirm){if(ReturnKey)Command(TEXT("Yes"));return;}
     if(IsPlaying&&Page!=EPage::Failure&&Page!=EPage::Closing)
     {
         if(Press(EKeys::F5)){Save(4);return;}
-        if(Press(EKeys::F9)){if(!SaveLabels[4].IsEmpty()){Confirm=2;Choice=4;Show(EPage::Confirm);}else Game.Fail(TEXT("还没有快速存档"));return;}
+        if(Press(EKeys::F9)){if(!SaveLabels[4].IsEmpty()){Confirm=2;Choice=4;Show(EPage::Confirm);}else Game.Fail(TEXT("暂无快速存档"));return;}
     }
     if(Page==EPage::Pause&&Press(EKeys::SpaceBar)){Back();return;}
+    if(Page==EPage::Phone&&Press(EKeys::Tab)){Back();return;}
     if(Page==EPage::Closing&&ReturnKey){Back();return;}
-    if(Right){if(Page==EPage::Play&&MouseOK){FActionTile Goal;Goal.P=Cell(Point);WalkTo(Goal,false);}else Back();return;}
-    if(Page==EPage::Postcard&&Press(EKeys::F12)){Command(TEXT("Snap"));return;}
-    if(Page!=EPage::Play&&!Planning()&&Page!=EPage::Postcard)
+    if(Right&&Page!=EPage::Play&&!Designing()){Back();return;}
+    if(Page!=EPage::Play&&!Designing())
     {
         if(Wheel||Press(EKeys::PageDown)||Press(EKeys::PageUp))
             Command(TEXT("Scroll"),Wheel?-Wheel:(Press(EKeys::PageDown)?1:-1));
         if(ReturnKey&&Page==EPage::Journal&&Game.Objective()>=100)Command(TEXT("Chapter"));
         return;
     }
-    if(Wheel)Game.S.Zoom=FMath::Clamp(Game.S.Zoom*FMath::Pow(.86,double(Wheel)),2400.,15000.);
-    if(Press(EKeys::Left))Game.S.Camera-=30;
-    if(Press(EKeys::Right))Game.S.Camera+=30;
-    if(Press(EKeys::Home)){Game.S.Camera=26;Game.S.Zoom=5350;Offset=Game.S.Player;}
-    if(Page==EPage::Postcard)return;
-    if(Planning())
+    const bool OverUI=UI&&UI->Over();
+    if(Wheel&&Designing()&&OverUI)Command(TEXT("Scroll"),-Wheel);
+    else if(Wheel&&!OverUI)
     {
-        if(Press(EKeys::B)){Show(EPage::Build,Plan,Plans[Plan].Group);return;}
-        if(Press(EKeys::Q)||Press(EKeys::R))
-        {
-            do {Plan=(Plan+(Press(EKeys::R)?1:-1)+CountKinds)%CountKinds;}while(Plan==Hall);
-            Zone=-1;Remove=false;
-        }
-        if(Press(EKeys::C)||Press(EKeys::Z))Rotate=(Rotate+(Press(EKeys::Z)?3:1))%4;
+        // Towards the pointer: what is under it stays there.
+        const double Was=Game.S.Zoom;Game.S.Zoom=FMath::Clamp(Was*FMath::Pow(.84,double(Wheel)),1500.,16000.);
+        if(MouseOK&&Game.S.Zoom!=Was&&LiveZoom>100.){Game.S.Player=Point-(Point-Cam)*(Game.S.Zoom/LiveZoom);if(Designing())Offset=Game.S.Player;}
+    }
+    if(Press(EKeys::Home)){Game.S.Camera=26;Game.S.Zoom=6000;Game.S.Player=Offset=FVector2D(.8,1.7);}
+    if(Designing())
+    {
+        const bool Ctrl=Hold(EKeys::LeftControl)||Hold(EKeys::RightControl);
+        if(Press(EKeys::B)){DropTool();Show(EPage::Play);return;}
+        if(Ctrl&&Press(EKeys::Z)){Command(TEXT("Undo"));return;}
+        if(Press(EKeys::PageUp)||Press(EKeys::PageDown)){Command(TEXT("NextPlan"),Press(EKeys::PageDown)?1:-1);return;}
+        if(Press(EKeys::R))Rotate=(Rotate+(Fast?3:1))%4;
         if(Press(EKeys::V))Style=(Style+1)%CountStyles;
-        if(Press(EKeys::Delete))Remove=!Remove;
-        FVector2D Move(Hold(EKeys::W)-Hold(EKeys::S),Hold(EKeys::D)-Hold(EKeys::A));
-        Offset+=Move.GetRotated(LiveYaw)*(Dt*6.*(Fast?2.:1.));
-        Offset.X=FMath::Clamp(Offset.X,-10.,26.);Offset.Y=FMath::Clamp(Offset.Y,-22.,22.);
-        if(MouseOK&&(!UI||!UI->Over())&&((Hold(EKeys::LeftMouseButton)&&(Zone>=0||Plan==Road)&&!Remove)||Press(EKeys::E)))Paint();
+        if(Press(EKeys::Delete)||Press(EKeys::X)){Command(TEXT("Remove"));return;}
+        if(Press(EKeys::F)&&MouseOK&&!OverUI){Command(TEXT("Sample"),Aim().Place);return;}
+        MoveView(Dt);if(!Designing())return;
+        const bool Drags=!Carry&&(Zone>=0||Remove||Plan==Road||Plan==Lamp||Plan==Garden||Plan==Grove||Plan==Fence||Plan==Field);
+        if(Planning()&&MouseOK&&!OverUI&&Hold(EKeys::LeftMouseButton)&&Drags)Paint();
         if(!Hold(EKeys::LeftMouseButton))Release();
         return;
     }
-    if(Press(EKeys::SpaceBar)){Command(TEXT("Speed"),Speed?0:OldSpeed);return;}
-    if(Press(EKeys::One))Speed=1;
-    if(Press(EKeys::Two))Speed=2;
-    if(Press(EKeys::Three))Speed=4;
-    if(Press(EKeys::T)){Advance(60);return;}
-    if(Press(EKeys::N)){Confirm=4;Show(EPage::Confirm);return;}
+    if(Press(EKeys::SpaceBar)){Command(TEXT("Speed"),Speed?0:FMath::Max(1,OldSpeed));return;}
+    if(Press(EKeys::One))Command(TEXT("Speed"),1);
+    if(Press(EKeys::Two))Command(TEXT("Speed"),2);
+    if(Press(EKeys::Three))Command(TEXT("Speed"),4);
     if(Press(EKeys::B)){Show(EPage::Build,Plan,Plans[Plan].Group);return;}
-    if(Press(EKeys::I)){Show(EPage::Stocks);return;}
+    struct FKeyPage {FKey Key;EPage Page;};
+    const FKeyPage Pages[]={{EKeys::N,EPage::Nation},{EKeys::K,EPage::Treasury},{EKeys::J,EPage::Economy},{EKeys::U,EPage::Trade},{EKeys::T,EPage::Transit},{EKeys::G,EPage::Tourism},{EKeys::P,EPage::Politics},
+        {EKeys::O,EPage::Abroad},{EKeys::I,EPage::News},{EKeys::Tab,EPage::Phone},{EKeys::C,EPage::Stores},{EKeys::V,EPage::Reviews}};
+    if(Press(EKeys::R)){Show(EPage::Nation,0,2);return;}
+    for(const auto& Q:Pages)if(Press(Q.Key)){Command(TEXT("Page"),int(Q.Page));return;}
     if(Press(EKeys::J)){Show(EPage::Journal);return;}
-    if(Press(EKeys::O)){Show(EPage::Journal,0,1);return;}
-    if(Press(EKeys::Tab)){Show(EPage::Map);return;}
-    if(Press(EKeys::M)){Show(EPage::Shop);return;}
-    if(Press(EKeys::K)){Show(EPage::Finance);return;}
-    if(Press(EKeys::L)){Show(EPage::Citizens);return;}
+    if(Press(EKeys::M)){Show(EPage::Map);return;}
+    if(Press(EKeys::Z)){Show(EPage::Calendar);return;}
     if(Press(EKeys::H)||Press(EKeys::F1)){Show(EPage::Help);return;}
-    if(Press(EKeys::G)){Show(EPage::Workshop);return;}
-    if(Press(EKeys::Y)){Show(EPage::Customs);return;}
-    if(Press(EKeys::F2)){Show(EPage::Postcard);return;}
-    if(Press(EKeys::Q)||Press(EKeys::R))
-    {
-        Game.S.SelectedSeed=(Game.S.SelectedSeed+(Press(EKeys::R)?1:5))%6;
-        Game.Report(FString(TEXT("选择了"))+Goods[GrainSeed+Game.S.SelectedSeed].Label);
-    }
-    if(Press(EKeys::P))
-    {
-        FTIPlace* Plot=nullptr;double Best=2.1;
-        for(auto& B:Game.Here().Places)if(B.Kind==Field&&B.Ready()&&B.Crop<0)
-        {
-            double D=FVector2D::Distance(Game.S.Player,Pt(B.Cell));
-            if(D<Best){Best=D;Plot=&B;}
-        }
-        if(!Plot)Game.Fail(TEXT("附近没有空菜畦，按 B 可再建一块"));
-        else if(Game.Harvest(*Plot)){ActionTime=.4;Sfx(2);}
-    }
-    else if(Press(EKeys::F))
-    {
-        FActionTile Target;Target.bFish=true;Target.P=Cell(Game.S.Player);
-        if(Coast(Game.S.Local,Game.S.Player)>1.85)
-        {
-            int NearestDistance=INT_MAX;
-            for(auto& N:Game.Here().Nodes)if(N.Kind==Pool&&Range(N.Cell,Target.P)<NearestDistance)
-            {
-                NearestDistance=Range(N.Cell,Target.P);Target.P=N.Cell;
-            }
-            for(auto& B:Game.Here().Places)if(B.Ready()&&(B.Kind==Pier||B.Kind==Fishery)&&Range(B.Cell,Cell(Game.S.Player))<NearestDistance)
-            {
-                NearestDistance=Range(B.Cell,Cell(Game.S.Player));Target.P=B.Cell;
-            }
-        }
-        Execute(Target);
-    }
-    else if(Press(EKeys::E))
-    {
-        auto Near=Nearest(Game.S.Player);
-        if(!Near.Place&&!Near.Person&&Near.Node<0)
-        {
-            if(Coast(Game.S.Local,Game.S.Player)<1.75)StartFishing(Cell(Game.S.Player));
-            else Game.Report(TEXT("靠近居民、农田或树木，或点击目标自动前往"));
-        }
-        else Execute(Near);
-    }
+    if(Press(EKeys::F2)||Press(EKeys::F12)){Show(EPage::Postcard);return;}
+    MoveView(Dt);
 }
-
-

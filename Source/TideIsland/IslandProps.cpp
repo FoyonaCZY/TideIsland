@@ -1,336 +1,10 @@
 #include "IslandClay.h"
-#if !UE_BUILD_SHIPPING
+#include "IslandFlora.h"
+#if TIDE_TOOLS
 #include "HAL/IConsoleManager.h"
 #endif
 namespace Tide::Clay
 {
-static void LeafCluster(Batch& M,V At,V Radius,C Paint,int Seed)
-{
-    const int Steps=M.Detail?9:7;
-    const int Start=M.Pos.Num();
-    constexpr double Width[]={.26,1.,.79,.16};
-    constexpr double Height[]={-.31,0.,.61,1.};
-    for(int Row=0;Row<4;++Row)for(int I=0;I<Steps;++I)
-    {
-        const double Angle=I*2*PI/Steps+Seed*.37;
-        const double Wave=1.+(Noise(I,Row,Seed)-.5)*.19;
-        const V RingDirection(FMath::Cos(Angle),FMath::Sin(Angle),Height[Row]);
-        const V Point=At+V(RingDirection.X*Radius.X*Width[Row]*Wave,RingDirection.Y*Radius.Y*Width[Row]*Wave,Radius.Z*(Height[Row]+(Noise(I,3,Seed)-.5)*.07));
-        const V VertexNormal=V(RingDirection.X/Radius.X,RingDirection.Y/Radius.Y,(Height[Row]+.16)*1.4/Radius.Z).GetSafeNormal();
-        M.Vertex(Point,VertexNormal,Shade(Paint,.89+Row*.058+(Noise(I,0,Seed)-.5)*.08));
-        if(Row>0)
-        {
-            const int A=Start+(Row-1)*Steps+I,B=Start+(Row-1)*Steps+(I+1)%Steps;
-            M.TriangleIndex(A,B,B+Steps);M.TriangleIndex(A,B+Steps,A+Steps);
-        }
-    }
-    const int Bottom=M.Vertex(At+V(0,0,-Radius.Z*.34),-V::UpVector,Shade(Paint,.77));
-    const int Top=M.Vertex(At+V(0,0,Radius.Z*1.02),V::UpVector,Shade(Paint,1.08));
-    for(int I=0;I<Steps;++I)
-    {
-        M.TriangleIndex(Bottom,Start+(I+1)%Steps,Start+I);
-        M.TriangleIndex(Top,Start+Steps*3+I,Start+Steps*3+(I+1)%Steps);
-    }
-}
-
-static void PointedLeaf(Batch& M,V Start,V End,double Width,C Paint)
-{
-    const V Along=End-Start;
-    const V Side=V::CrossProduct(Along,V::UpVector).GetSafeNormal()*Width;
-    const V Middle=Start+Along*.49+V(0,0,Width*.23);
-    M.Tri(Start,Middle-Side,End,Paint);M.Tri(Start,End,Middle+Side,Shade(Paint,1.08));
-    M.Tri(Start,End,Middle-Side,Shade(Paint,.84));M.Tri(Start,Middle+Side,End,Shade(Paint,.89));
-}
-
-static void Blossom(Batch& M,V At,double Size,C Paint,int Seed)
-{
-    for(int I=0;I<5;++I)
-    {
-        const double Angle=I*2*PI/5.+Seed*.43;
-        M.Oval(At+Rad(Angle,12*Size,2.+(I%2)*Size),V(12,9,4)*Size,Shade(Paint,.95+I*.023),5,2);
-    }
-    M.Oval(At+V(0,0,5*Size),V(7,7,4)*Size,0xe9bf57,6,2);
-}
-
-static void RoundedStone(Batch& M,V At,V Radius,C Paint,int Seed)
-{
-    constexpr double Width[]={.61,.96,1.,.73,.18};
-    constexpr double Height[]={-.6,-.18,.25,.76,.96};
-    const int Steps=M.Detail?11:8,Start=M.Pos.Num();
-    for(int Row=0;Row<5;++Row)for(int I=0;I<Steps;++I)
-    {
-        const double A=2*PI*I/Steps+Seed*.37;
-        const double Ripple=1.+(Noise(I,Row,Seed)-.5)*.17;
-        const V U(FMath::Cos(A),FMath::Sin(A),Height[Row]);
-        const V N=V(U.X/Radius.X,U.Y/Radius.Y,(Height[Row]+.08)/Radius.Z).GetSafeNormal();
-        M.Vertex(At+V(U.X*Radius.X*Width[Row]*Ripple,U.Y*Radius.Y*Width[Row]*Ripple,Radius.Z*(Height[Row]+(Noise(I,1,Seed)-.5)*.09)),N,Shade(Paint,.88+Row*.051+Noise(I,3,Seed)*.035));
-        if(Row>0)
-        {
-            const int A0=Start+(Row-1)*Steps+I,B0=Start+(Row-1)*Steps+(I+1)%Steps;
-            M.TriangleIndex(A0,B0,B0+Steps);M.TriangleIndex(A0,B0+Steps,A0+Steps);
-        }
-    }
-    const int Top=M.Vertex(At+V(0,0,Radius.Z),V::UpVector,Shade(Paint,1.12));
-    for(int I=0;I<Steps;++I)M.TriangleIndex(Top,Start+Steps*4+I,Start+Steps*4+(I+1)%Steps);
-}
-
-static void PineSpray(Batch& M,V At,double Radius,double Height,C Paint,int Seed)
-{
-    const int Steps=M.Detail?12:9,Start=M.Pos.Num();
-    constexpr double Width[]={.27,.79,1.,.79,.42,.09};
-    constexpr double Z[]={-.52,-.19,.08,.42,.81,1.14};
-    for(int Row=0;Row<6;++Row)for(int I=0;I<Steps;++I)
-    {
-        const double Angle=I*2*PI/Steps+Seed*.48;
-        const double Lobes=.93+.075*FMath::Sin(Angle*3.+Seed*.7)+.035*FMath::Sin(Angle*5.+.8);
-        const double Ripple=1.+(Noise(I,Row,Seed)-.5)*.07;
-        const V Offset(FMath::Cos(Angle)*Radius*Width[Row]*Lobes*Ripple+Row*1.2,FMath::Sin(Angle)*Radius*Width[Row]*.85*Lobes*Ripple,Height*(Z[Row]+.035*FMath::Sin(Angle*3.+Seed)));
-        const V VertexNormal=V(FMath::Cos(Angle)/Radius,FMath::Sin(Angle)/(Radius*.85),(Z[Row]+.04)/Height).GetSafeNormal();
-        M.Vertex(At+Offset,VertexNormal,Shade(Paint,.86+Row*.037+Noise(I,0,Seed)*.055));
-        if(Row>0)
-        {
-            const int A=Start+(Row-1)*Steps+I,B=Start+(Row-1)*Steps+(I+1)%Steps;
-            M.TriangleIndex(A,B,B+Steps);M.TriangleIndex(A,B+Steps,A+Steps);
-        }
-    }
-    const int Bottom=M.Vertex(At+V(0,0,-Height*.55),-V::UpVector,Shade(Paint,.77));
-    const int Top=M.Vertex(At+V(5,1,Height*1.18),V::UpVector,Shade(Paint,1.08));
-    for(int I=0;I<Steps;++I)
-    {
-        M.TriangleIndex(Bottom,Start+(I+1)%Steps,Start+I);
-        M.TriangleIndex(Top,Start+Steps*5+I,Start+Steps*5+(I+1)%Steps);
-    }
-}
-
-static void PineCrown(Batch& M,V At,double Radius,double Height,C Paint,int Seed)
-{
-    const int Steps=M.Detail?16:12,Start=M.Pos.Num();
-    constexpr double Width[]={.25,.68,.96,1.,.79,.86,.66,.68,.46,.43,.22,.11,.015};
-    constexpr double Z[]={0.,.04,.105,.19,.28,.36,.47,.58,.68,.79,.88,.955,1.};
-    for(int Row=0;Row<UE_ARRAY_COUNT(Width);++Row)for(int I=0;I<Steps;++I)
-    {
-        const double Angle=I*2*PI/Steps+Seed*.29;
-        const double Sweep=FMath::Sin(Angle*3.+Row*.73+Seed*.6)*.066+FMath::Sin(Angle*5.+Row*.39)*.026;
-        const double Directional=1.+.075*FMath::Cos(Angle-.6)+Sweep;
-        const double X=FMath::Cos(Angle)*Radius*Width[Row]*Directional+7*Z[Row],Y=FMath::Sin(Angle)*Radius*Width[Row]*.88*Directional+4*FMath::Sin(Z[Row]*2.5);
-        const double HeightWave=(Row>0&&Row<12?FMath::Sin(Angle*3.+Seed*.4+Row*.6)*4.2:0);
-        const double Previous=Width[FMath::Max(0,Row-1)],Next=Width[FMath::Min(12,Row+1)];
-        const double Slope=(Previous-Next)*Radius/(Height*.17);
-        const V VertexNormal=V(FMath::Cos(Angle),FMath::Sin(Angle)/.88,Slope).GetSafeNormal();
-        M.Vertex(At+V(X,Y,Z[Row]*Height+HeightWave),VertexNormal,Shade(Paint,.88+Z[Row]*.18+Noise(I,1,Seed)*.035));
-        if(Row>0)
-        {
-            const int A=Start+(Row-1)*Steps+I,B=Start+(Row-1)*Steps+(I+1)%Steps;
-            M.TriangleIndex(A,B,B+Steps);M.TriangleIndex(A,B+Steps,A+Steps);
-        }
-    }
-    const int Bottom=M.Vertex(At-V(0,0,2),-V::UpVector,Shade(Paint,.76));
-    for(int I=0;I<Steps;++I)M.TriangleIndex(Bottom,Start+(I+1)%Steps,Start+I);
-}
-
-void Batch::TreeModel(V O,double Size,int Type,int Var)
-{
-    const auto Saved=Frame;
-    Local(O,FRotator(0,Var*41.,0),Size);
-    Type=FMath::Clamp(Type,0,5);
-    const C Bark=Type==3?0xc7c8af:Type==5?0xa08454:Var%2?0x8b6243:0x74513d;
-    C Leaf=Type==1?0x356f58:Type==2?0x729c41:Type==3?0x78a768:Type==4?0x7eab61:0x5a975c;
-    if(SeasonId==2&&Type!=1&&Type!=2&&Type!=5)Leaf=Var%3==0?0xc87a3d:Var%3==1?0xc4a247:0xad873f;
-    if(SeasonId==3)Leaf=Mix(Leaf,0x8ba291,.24);
-    const bool Winter=SeasonId==3&&(Type==0||Type==3||Type==4);
-    const bool Bloom=SeasonId==0&&(Type==4||(Type==0&&Var%7==4));
-    for(int I=0;I<4;++I)
-        Tube({0,0,20},Rad(I*PI*.5+.31,38+(I%2)*9.,1),Type==3?8:12,2.8,Bark,5,false);
-    auto Crown=[&](V At,V Radius,int Seed)
-    {
-        LeafCluster(*this,At,Radius,Shade(Leaf,.92+Noise(Seed,Var,21)*.15),Seed+Var*7);
-        if(SeasonId==3)LeafCluster(*this,At+V(0,0,Radius.Z*.69),V(Radius.X*.77,Radius.Y*.75,Radius.Z*.20),0xe7eee0,Seed+3);
-    };
-    if(Type==1)
-    {
-        Tube({0,0,-4},{8,-4,193},20,12,Bark,7,false);
-        Tube({8,-4,193},{6,2,378},12,3,Bark,6,false);
-        PineCrown(*this,{7,-3,112},85,282,Leaf,Var+31);
-        const int Branches=5;
-        for(int Index=0;Index<Branches;++Index)
-        {
-            const double Progress=Index/double(Branches-1),Angle=Index*2.399+Var*.18;
-            const double Reach=78.-Progress*38.,Radius=44.-Progress*20.;
-            const V Joint(7,-3,142+Progress*185.),End=Joint+Rad(Angle,Reach,7.+Noise(Index,1,Var)*7.);
-            Tube(Joint,End,7-Progress*3.8,2.1,Bark,5,false);
-            PineSpray(*this,End,Radius,16.-Progress*4.,Shade(Leaf,.96+Noise(Index,2,Var)*.09),Var*13+Index);
-            if(SeasonId==3)LeafCluster(*this,End+V(1,0,10),V(Radius*.70,Radius*.55,5),0xe7eee0,Index+7);
-            if(Detail)PointedLeaf(*this,End+Rad(Angle,Radius*.58,6),End+Rad(Angle,Radius*1.04,8),6,Shade(Leaf,1.05));
-        }
-        if(SeasonId==3)PineSpray(*this,{12,-1,368},15,19,0xe7eee0,Var+71);
-    }
-    else if(Type==5)
-    {
-        const V Trunk[]={V(0,0,-5),V(8,0,100),V(23,5,210),V(28,8,307)};
-        for(int I=0;I<3;++I)Tube(Trunk[I],Trunk[I+1],18-I*3.,15-I*3.,Bark,7,false);
-        if(Detail)for(int I=0;I<8;++I)Drum({3+I*3.,I*.7,29.+I*33.},17-I*.8,17-I*.8,4,Shade(Bark,.82),8);
-        const int Count=Detail?8:7;
-        for(int I=0;I<Count;++I)
-        {
-            const double Angle=2*PI*I/Count;
-            const V Base(28,8,307),Middle=Base+Rad(Angle,75,36+(I%2)*9.),End=Base+Rad(Angle,151,-40+(I%3)*9.);
-            const C Paint=I%2?0x69a15a:0x458d64;
-            Tube(Base,Middle,4,2.5,Shade(Paint,.8),4,false);Tube(Middle,End,2.5,.8,Shade(Paint,.8),4,false);
-            const int Blades=Detail?5:4;
-            for(int J=0;J<Blades;++J)
-            {
-                const double T=(J+1.)/(Blades+1);
-                const V Along=T<.5?FMath::Lerp(Base,Middle,T*2):FMath::Lerp(Middle,End,(T-.5)*2);
-                for(double Side:{-1.,1.})
-                    PointedLeaf(*this,Along,Along+Rad(Angle+Side*.77,48*(1.-T*.52),-13-T*17),7.8-T*3,Shade(Paint,.93+J*.035));
-            }
-            PointedLeaf(*this,Middle,End+Rad(Angle,7),10,Paint);
-        }
-        for(int I=0;I<3;++I)Oval(V(28,8,292)+Rad(I*2.094,17,0),{13,12,16},0x99784b,7,4);
-    }
-    else if(Type==2)
-    {
-        Tube({0,0,-5},{5,0,79},20,14,Bark,7,false);Tube({5,0,79},{0,3,165},14,5,Bark,6,false);
-        for(int I=0;I<3;++I)
-        {
-            const double A=I*2.0944+.4;
-            const V Fork=Rad(A,54,136+I*12.);
-            Tube({5,0,75},Fork,11,5,Bark,6,false);
-            for(int Side:{-1,1})
-            {
-                const V End=Fork+Rad(A+Side*.68,33,29+Side*6.);
-                Tube(Fork,End,5,2.3,Bark,5,false);Crown(End,{53,47,37},I*3+Side+8);
-                Oval(End+Rad(A,37,-1),{12,12,13},(I+Side)%2?0xe8ad38:0xd96c3f,7,4);
-                if(Detail)PointedLeaf(*this,End+Rad(A,30,28),End+Rad(A,66,33),10,Shade(Leaf,1.1));
-            }
-        }
-        Crown({0,3,207},{60,55,42},31);
-    }
-    else if(Type==3)
-    {
-        for(int Stem=0;Stem<2;++Stem)
-        {
-            const V Base(Stem*32.-14,Stem*9.-3,0),Joint=Base+V(Stem?7:-4,1,161),Tip=Base+V(Stem?20:-6,3,Stem?312.:351.);
-            Tube(Base,Joint,13-Stem*2.,9-Stem,Bark,6,false);Tube(Joint,Tip,9-Stem,2.5,Bark,6,false);
-            for(int I=0;I<3;++I)
-            {
-                const V End=FMath::Lerp(Joint,Tip,.12+I*.28)+Rad(I*2.5+Stem*2.,31-I*5.,8);
-                Tube(FMath::Lerp(Joint,Tip,I*.27),End,5,1.4,0x8b8a6e,5,false);
-                if(!Winter||I%2==0)Crown(End,V(42-I*4.,39-I*3.,48),I+Stem*7);
-            }
-            if(!Winter)
-            {
-                Crown(FMath::Lerp(Joint,Tip,.43)+V(4,0,0),{37,33,61},19+Stem*5);
-                Crown(FMath::Lerp(Joint,Tip,.78)+V(0,0,2),{30,28,49},20+Stem*5);
-            }
-            if(Detail)for(int I=0;I<7;++I)Box(Base+V(-10+I*.6,0,30+I*39.),{4,10+I%2*5.,3},0x747a64,FRotator(0,0,I%2?13:-8));
-        }
-    }
-    else
-    {
-        const bool Spreading=Type==4;
-        Tube({0,0,-5},{-9,3,Spreading?94.:115.},23,16,Bark,7,false);
-        Tube({-9,3,Spreading?94.:115.},{11,-4,Spreading?161.:236.},16,5,Bark,6,false);
-        const int Count=5;
-        for(int I=0;I<Count;++I)
-        {
-            const double A=I*2.399+Var*.18;
-            const V Joint(-7,2,(Spreading?94:119)+I*8.);
-            const V Fork=Rad(A,Spreading?65.+I%2*12.:68.+I%2*14.,(Spreading?157:194)+I%3*24.);
-            const V End=Fork+Rad(A+.19,Spreading?21.:10.,Spreading?28.:16.);
-            Tube(Joint,Fork,11-I*.8,5,Bark,6,false);Tube(Fork,End,5,2.3,Bark,5,false);
-            if(!Winter||I%2==0)
-            {
-                if(Bloom&&Spreading)
-                {
-                    Crown(Fork+V(0,0,12),{47,41,31},I);
-                    Blossom(*this,End+V(0,0,19),.88,I%2?0xefbdba:0xf1d6c7,I);
-                    Blossom(*this,End+Rad(A+.87,23,9),.70,0xf1d3c4,I+5);
-                    Blossom(*this,End+Rad(A-.93,20,13),.66,0xe9b3b3,I+11);
-                    if(Detail)Blossom(*this,Fork+Rad(A+1.8,22,33),.55,0xf4d5cc,I+19);
-                }
-                else
-                {
-                    Crown(End,V(Spreading?58.:66.,Spreading?50.:59.,Spreading?40.:39.),I);
-                    if(Bloom&&I%2==0)Blossom(*this,End+Rad(A,29,28),.92,0xf0c7c0,I);
-                }
-            }
-            if(Detail&&!Winter)PointedLeaf(*this,End+Rad(A,31,18),End+Rad(A,72,26),12,Shade(Leaf,1.08));
-        }
-        if(!Spreading&&!Winter)Crown({9,-3,279},{69,61,43},19);
-        if(Spreading&&!Winter)Crown({9,-3,174},Bloom?V(42,38,27):V(57,50,34),42);
-    }
-    if(Detail)
-    {
-        for(int I=0;I<3;++I)
-        {
-            const V At=Rad(I*2.2+Var*.6,36+I*7.,2);
-            PointedLeaf(*this,At,At+Rad(I*1.7,19,1),5,SeasonId==2?0xad7a3f:0x88965d);
-        }
-    }
-    Frame=Saved;
-}
-void Batch::Grass(V O,double Size,int Var)
-{
-    const C Paint=SeasonId==2?0xb59a55:SeasonId==3?0x8e9d88:Var%2?0x7b9f57:0x619351;
-    for(int I=0;I<3;++I)
-    {
-        const double Angle=Var*1.37+I*2.31;
-        const double Height=(18.+((I+Var+9)%3)*6)*Size;
-        const V Base=O+Rad(Angle,3.5*Size,0),Tip=Base+Rad(Angle,9*Size,Height);
-        const V Side=Rad(Angle+PI*.5,(I==1?3.1:2.3)*Size),Middle=Base+Rad(Angle,3.1*Size,Height*.59);
-        const C Leaf=Shade(Paint,.92+I*.065);
-        if(I==1||Detail==0)
-        {
-            Tri(Base-Side,Base+Side,Tip,Leaf);Tri(Tip,Base+Side,Base-Side,Shade(Leaf,.88));
-        }
-        else
-        {
-            Tri(Base,Middle-Side,Tip,Leaf);Tri(Base,Tip,Middle+Side,Shade(Leaf,1.08));
-            Tri(Base,Tip,Middle-Side,Shade(Leaf,.83));Tri(Base,Middle+Side,Tip,Shade(Leaf,.89));
-        }
-    }
-}
-void Batch::Flowers(V O,double Size,C K,int Var)
-{
-    Grass(O,Size*.86,Var);
-    const int Count=Detail?3:2;
-    for(int I=0;I<Count;++I)
-    {
-        const double A=I*2.399+Var*.91;
-        const V Base=O+Rad(A,4*Size,0),Joint=Base+Rad(A,5*Size,(17+I*3.)*Size),Tip=Base+Rad(A,13*Size,(31+I*6.)*Size);
-        Tube(Base,Joint,1.4*Size,1.1*Size,0x507a43,4,false);
-        Tube(Joint,Tip,1.1*Size,.6*Size,0x618b48,4,false);
-        PointedLeaf(*this,Joint,Joint+Rad(A+1.2,13*Size,4*Size),3.4*Size,0x75a05b);
-        for(int Petal=0;Petal<5;++Petal)
-        {
-            const double Angle=Petal*2*PI/5.+A;
-            const V Edge=Tip+Rad(Angle,9*Size,2*Size),Side=Rad(Angle+PI*.5,3.8*Size);
-            const V Heart=Tip+Rad(Angle,4.5*Size,3.5*Size);
-            Tri(Tip,Heart-Side,Edge,K);Tri(Tip,Edge,Heart+Side,Shade(K,1.08));
-            Tri(Tip,Edge,Heart-Side,Shade(K,.9));Tri(Tip,Heart+Side,Edge,K);
-        }
-        Oval(Tip+V(0,0,3.8*Size),V(3.4,3.4,2.7)*Size,0xe0af3f,6,2);
-    }
-}
-void Batch::Stone(V O,double Size,int Var)
-{
-    const auto Saved=Frame;
-    Local(O,FRotator(0,Var*23.,0),Size);
-    const C Paint=Var%3==0?0x879c9c:Var%3==1?0x9da69b:0xa7a697;
-    RoundedStone(*this,{0,0,36},{89,68,76},Paint,Var+7);
-    RoundedStone(*this,{-57,43,19},{48,42,44},Shade(Paint,.96),Var+2);
-    RoundedStone(*this,{65,42,8},{30,29,26},Shade(Paint,.88),Var+9);
-    if(Detail)
-    {
-        RoundedStone(*this,{-79,-44,3},{17,15,12},Shade(Paint,1.02),Var+11);
-        LeafCluster(*this,{-29,-24,72},{31,25,5},0x829466,Var);
-        Tube({-42,-38,69},{-3,-44,77},1.4,1.2,0xb8beb0,4,false);
-        Tube({-3,-44,77},{27,-32,75},1.2,.7,0xb8beb0,4,false);
-    }
-    if(SeasonId==3)LeafCluster(*this,{0,0,98},{63,49,13},0xe7eee2,Var+3);
-    Frame=Saved;
-}
 void Batch::FenceModel(V A,V B,int Count,C Paint)
 {
     Count=FMath::Max(1,Count);
@@ -520,62 +194,6 @@ void Batch::Boat(V O,double Size,C K,bool HasSail)
     }
     Frame=F;
 }
-void Batch::Crop(V O,int Type,double Phase,int Seed)
-{
-    auto F=Frame;Local(O,FRotator(0,Seed*37.,0),.50+.55*Phase);
-    bool Mature=Phase>=.99;
-    C Leaf=Mature?0x7fb137:0x75ad4b;
-    if(Type==0)
-    {
-        C Straw=Mature?0xe6ac39:0x87ae39;
-        for(int i=0;i<5;i++)
-        {
-            double A=2*PI*i/5;
-            V Stalk=Rad(A,12,58.+(i%2)*14);
-            Tube(V(0,0,0),Stalk,2.5,1.6,Straw,4);
-            V Z=Stalk+Rad(A,7.,23);
-            Tube(Stalk,Z,6,2,Mature?0xffcf46:0x94be49,5);
-            V Mid=Stalk*.63;
-            auto Left=Mid+Rad(A+PI/2,4,0);auto Tip=Mid+Rad(A,20,18);
-            Tri(Mid,Left,Tip,Straw);Tri(Tip,Left,Mid,Straw);
-        }
-    }
-    else
-    {
-        Grass({0,0,0},1.35,Seed%7);
-        for(int i=0;i<5;i++)Oval(Rad(i*1.25,15,15),V(15,13,17),Shade(Leaf,.78+i*.05),5,3);
-        if(Phase>.46)
-        {
-            if(Type==2||Type==3)
-            {
-                for(int i=0;i<4;i++)Oval(Rad(i*1.57,18,26.+i*5),V(12),Goods[Type].Shade,6,3);
-            }
-            else
-            {
-                Oval({0,0,23},V(Type==1?16:25,Type==1?16:24,21),Goods[Type].Shade,8,4,.14);
-                Tube({0,0,42},{4,0,53},4,2,0x648833,4);
-            }
-        }
-    }
-    Frame=F;
-}
-static void BerryBush(Batch& M,bool Ripe,int Seed)
-{
-    for(int I=0;I<3;++I)
-    {
-        const double A=I*2.094+Seed*.4;
-        const V Tip=Rad(A,33,39+I*6.);
-        M.Tube({0,0,-2},Tip,5,2,TimberBrown,5,false);
-        LeafCluster(M,Tip,{43,37,29},I%2?0x689554:0x7c9d56,Seed+I);
-        if(Ripe)for(int J=0;J<3;++J)
-        {
-            const V At=Tip+Rad(A+(J-1)*.68,35,4.+J%2*4.);
-            M.Oval(At,V(6.5),J%2?0xc75f65:0x964f67,6,3);
-            if(M.Detail)M.Oval(At+V(-2,-2,5),V(1.2),0xf4cfaa,5,2);
-        }
-    }
-}
-
 static void ShoreCrab(Batch& M)
 {
     const C ShellPaint=0xd67f5d;
@@ -619,63 +237,69 @@ static void TideShells(Batch& M,int Seed,bool Empty)
     M.Frame=Saved;
 }
 
+static void RockPool(Batch& M,int Seed,bool Empty)
+{
+    // Clear water in a stone basin. The ring of stones is instanced, see EPlant::Basin.
+    M.Surf=ESurf::Paint;M.Disk({0,0,3},62,0x2f9fae,18);M.Disk({4,-3,3.4},44,0x46bcc4,16);M.Disk({9,-8,3.8},23,0x7fdcd6,14);
+    TideShells(M,Seed,Empty);
+}
+static void BeachLitter(Batch& M,int Seed)
+{
+    // What the ferry crowd leaves: a tied bag, bottles, a foam box and a bubble tea cup.
+    M.Surf=ESurf::Cloth;M.Oval({4,2,17},{25,23,19},0x39424c,9,6,.16);M.Tube({4,2,33},{6,3,44},5,8.5,0x46505b,7);
+    M.Surf=ESurf::Paint;M.Box({-34,28,10},{36,27,19},0xf3f5f4,FRotator(0,24+Seed*9,0));M.Box({-34,28,21},{38,29,4},0xffffff,FRotator(4,31+Seed*9,3));
+    for(int I=0;I<2;++I){const V A(34+I*9.,-22-I*17.,5);const V D=Rad(.7+I*1.3,22);M.Tube(A,A+D,4.8,4.8,I?0x8fd0ea:0xa6e3c4,8);M.Tube(A+D,A+D*1.36,4.4,1.9,I?0x8fd0ea:0xa6e3c4,8);M.Tube(A+D*1.36,A+D*1.5,2.4,2.4,I?0x3d8bff:0xff6b5b,7);}
+    M.Tube({-14,-36,5},{8,-41,6},5.2,7.2,0xf1d7b4,10);M.Tube({8,-41,6},{10,-41.4,6},7.6,7.6,0xffffff,10);M.Tube({9,-41,8},{27,-48,13},1.5,1.5,0x12b5a6,6);
+    M.Surf=ESurf::Metal;M.Tube({22,30,5},{33,34,5},4.6,4.6,0xf04438,9);
+}
 void Batch::Object(const FTINode& N,int I,int Day,bool Low)
 {
+    // Trees, rocks, berry bushes and flowers are shared with the instanced meadow.
+    Flora::FSprig Plant;
+    if(Flora::NodeSprig(N,I,SeasonId,Day,Plant))
+    {
+        Set(V::ZeroVector);
+        Flora::Stamp(*this,Plant.Id,FTransform(FRotator(0,Plant.Yaw,0),Plant.At,Plant.Size),Detail?1:2);
+        return;
+    }
     V Q=WorldAt(I,Pt(N.Cell),-3);
     int k=N.Variant;
     TileSeed=I*83+N.Cell.X*24+N.Cell.Y;
     Set(Q,k*79.);
     if(N.RestUntil>Day)
     {
-        if(N.Kind==Tree)
-        {
-            Drum({0,0,0},27,23,38,TimberBrown,9);Drum({0,0,38},23,22,3,Board,9);
-            Ring({0,0,41.5},16,1.3,0xa5794c,12);Ring({0,0,41.6},8,1.2,0xa5794c,10);
-            for(int J=0;J<4;++J)Tube({0,0,17},Rad(J*PI*.5+.23,42,0),9,2,TimberBrown,5,false);
-            if(Detail)for(int J=0;J<3;++J)Box(Rad(J*2.3,33,2),{12,5,3},Board,FRotator(0,J*41.,0));
-        }
-        else if(N.Kind==Boulder)
-        {
-            Disk({0,0,1},46,0x9a987d,12);
-            RoundedStone(*this,{-23,7,3},{22,18,13},0x99a192,k);
-            RoundedStone(*this,{17,-12,2},{17,21,11},0xa4aa9d,k+1);
-        }
-        else if(N.Kind==Fruit)BerryBush(*this,false,k);
-        else if(N.Kind==Wildflower)Grass({0,0,0},1.05,k);
-        else if(N.Kind==TidePool)TideShells(*this,k,true);
+        if(N.Kind==TidePool)RockPool(*this,k,true);
         return;
     }
     switch(N.Kind)
     {
-        case Tree:TreeModel({0,0,0},.96+FMath::Clamp(k,0,5)*.052,I==2&&k%2==0?5:k%5,k);break;
-        case Boulder:Stone({0,0,0},1.18,k);break;
-        case Fruit:BerryBush(*this,true,k);break;
-        case Litter:
-            Box({6,3,15},{44,28,26},0xad8155,FRotator(0,32,0));
-            Tube({-23,44,13},{9,43,16},12,12,0x448b7a,7);
-            Box({-40,-24,12},{23,43,6},Sail,FRotator(0,-40,0));break;
-        case Wildflower:
-            for(int i=0;i<8;i++)Flowers(Rad(i*.8,48,0),1.12,i%3?Saffron:Chalk,i);break;
+        case Litter:BeachLitter(*this,k);break;
         case Pool:
-            Set(Q);Tube({0,0,0},{0,0,100},6,6,TimberBrown,7);Box({0,0,90},{12,63,42},Blue);
-            for(double x:{-8.,8.}){Oval({x,0,90},{5,18,10},Sail,6,3);Oval({x,18,90},{5,7,12},Sail,6,3);}
+            // Fishing spot: slim post, blue enamel plate, white fish.
+            Set(Q);Surf=ESurf::Metal;Tube({0,0,-6},{0,0,132},2.8,2.4,0xe9eef0,8);
+            Box({0,0,112},{5,66,44},0x2f7fd8);Box({0,0,112},{4,71,49},0xf7fafa);
+            Surf=ESurf::Paint;
+            for(double X:{-3.6,3.6}){Oval({X,-3,112},{1.4,17,9},0xffffff,8,4);Oval({X,17,112},{1.4,6,10},0xffffff,6,3);Oval({X*1.3,-12,114},{1,2,2},0x24425e,6,3);}
             break;
-        case TidePool:TideShells(*this,k,false);if(Low)ShoreCrab(*this);break;
+        case TidePool:RockPool(*this,k,false);if(Low)ShoreCrab(*this);break;
         case Vista:
+        {
+            // Coin-operated viewer. Yellow until somebody has looked through it.
             Set(Q);
-            for(int J=0;J<3;++J)
-            {
-                const V Foot=Rad(J*2.094+.3,49,0);
-                Tube(Foot,{0,0,103},5,4,Wood,6);Drum(Foot,8,8,4,TimberBrown,6);
-            }
-            Drum({0,0,99},11,11,20,0x657a78,8);
-            Tube({-70,0,92},{64,0,151},19,26,N.Found?Blue:Saffron,10);
-            Tube({-78,0,89},{-65,0,94},14,14,Dark,10);Tube({65,0,151},{72,0,155},28,28,Dark,10);break;
+            const C Body=N.Found?0x12b5a6:0xffc53d;
+            Surf=ESurf::Stone;Drum({0,0,-6},56,56,12,0xd9dddf,20);
+            Surf=ESurf::Metal;Drum({0,0,6},20,17,6,0x8d9aa3,14);Drum({0,0,12},9,7.5,92,0xe9eef0,12);Drum({0,0,98},12,12,8,0x59666e,12);
+            Local({0,0,122},FRotator(13,0,0));
+            Surf=ESurf::Paint;Box({0,0,0},{54,40,28},Body);
+            for(double Y:{-10.5,10.5}){Tube({26,Y,1},{44,Y,1},9.6,11,0x2f3b45,12);Tube({43.6,Y,1},{45,Y,1},8.4,8.4,0x9fd3e6,12);Tube({-26,Y,1},{-36,Y,1},5.4,6.2,0x2f3b45,10);}
+            Box({0,0,16},{38,13,4},Shade(Body,.92));
+            break;
+        }
         default:break;
     }
 }
 
-#if !UE_BUILD_SHIPPING
+#if TIDE_TOOLS
 static FAutoConsoleCommand GPropsGeometryProbe(
     TEXT("Tide.ProbeProps"),
     TEXT("Report plant and prop mesh budgets and bounds without changing the simulation."),

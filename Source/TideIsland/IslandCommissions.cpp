@@ -13,39 +13,39 @@ FString CommissionTitle(const FTICommission& Commission)
 {
     switch(Commission.Kind)
     {
-    case ETICommissionKind::OperatingProfit:return TEXT("日子有余");
-    case ETICommissionKind::Ecology:return TEXT("清洁海湾");
-    case ETICommissionKind::SeaLogistics:return TEXT("准时靠岸");
-    case ETICommissionKind::FactoryDelivery:return TEXT("工坊里的灯");
-    case ETICommissionKind::SeasonalHarvest:return TEXT("当季的滋味");
-    case ETICommissionKind::Hospitality:return TEXT("住下来看看");
-    case ETICommissionKind::Friendships:return TEXT("熟悉的面孔");
-    case ETICommissionKind::Community:return TEXT("长久的家");
-    default:return TEXT("岛屿委托");
+    case ETICommissionKind::OperatingProfit:return TEXT("盈利");
+    case ETICommissionKind::Ecology:return TEXT("环境");
+    case ETICommissionKind::SeaLogistics:return TEXT("货运");
+    case ETICommissionKind::FactoryDelivery:return TEXT("生产");
+    case ETICommissionKind::SeasonalHarvest:return TEXT("收获");
+    case ETICommissionKind::Hospitality:return TEXT("住宿");
+    case ETICommissionKind::Friendships:return TEXT("好友");
+    case ETICommissionKind::Community:return TEXT("人口");
+    default:return TEXT("委托");
     }
 }
 
 FString CommissionDetail(const FTICommission& Commission)
 {
-    const FString Island=Commission.Island>=0&&Commission.Island<Islands?FString(Isle[Commission.Island]):FString(TEXT("三岛经营"));
+    const FString Island=Commission.Island>=0&&Commission.Island<Islands?FString(Isle[Commission.Island]):FString(TEXT("全部岛屿"));
     switch(Commission.Kind)
     {
     case ETICommissionKind::OperatingProfit:
-        return FString::Printf(TEXT("连续 %d 天营业结余至少 %d 元。补贴、借还款和建设投资均不计入。"),Commission.Target,Commission.Threshold);
+        return FString::Printf(TEXT("连续 %d 天，日利润 %s 以上"),Commission.Target,*Tide::Cash(Commission.Threshold*10));
     case ETICommissionKind::Ecology:
-        return FString::Printf(TEXT("让%s有 %d 天清洁度不低于 90，且供水、供电充足。"),*Island,Commission.Target);
+        return FString::Printf(TEXT("%s环境 90，水电充足，%d 天"),*Island,Commission.Target);
     case ETICommissionKind::SeaLogistics:
-        return FString::Printf(TEXT("向%s实际送达 %d 件跨岛货物。在途货物尚不计入。"),*Island,Commission.Target);
+        return FString::Printf(TEXT("船运到%s，%d 件"),*Island,Commission.Target);
     case ETICommissionKind::FactoryDelivery:
-        return FString::Printf(TEXT("让%s工坊的货车向本岛仓库送达 %d 件加工商品。"),*Island,Commission.Target);
+        return FString::Printf(TEXT("%s工厂产出 %d 件"),*Island,Commission.Target);
     case ETICommissionKind::SeasonalHarvest:
-        return FString::Printf(TEXT("在%s采收 %s ×%d，亲手耕作与合作农场的收成都计入。"),*Island,Goods[FMath::Clamp(Commission.Item,0,5)].Label,Commission.Target);
+        return FString::Printf(TEXT("%s收获%s ×%d"),*Island,Goods[FMath::Clamp(Commission.Item,0,5)].Label,Commission.Target);
     case ETICommissionKind::Hospitality:
-        return FString::Printf(TEXT("在%s接待 %d 人夜的过夜旅客，当天幸福需达 65、清洁需达 75。"),*Island,Commission.Target);
+        return FString::Printf(TEXT("%s过夜游客 %d 人，心情 65，环境 75"),*Island,Commission.Target);
     case ETICommissionKind::Friendships:
-        return FString::Printf(TEXT("与%s的 %d 位新邻居成为朋友，好感达到 40。已有好友不重复计入。"),*Island,Commission.Target);
+        return FString::Printf(TEXT("%s新增 %d 名熟人（好感 40）"),*Island,Commission.Target);
     case ETICommissionKind::Community:
-        return FString::Printf(TEXT("让%s连续 %d 天有至少 %d 人和空余住房，学校、诊所有人值班。幸福不低于 68，清洁不低于 80，平均饱食不低于 60，水电充足，至少半数成人就业。"),*Island,Commission.Target,Commission.Threshold);
+        return FString::Printf(TEXT("%s连续 %d 天，国民 %d 人以上，有空房，心情 68，环境 80，水电充足，学校和诊所营业"),*Island,Commission.Target,Commission.Threshold);
     default:return TEXT("");
     }
 }
@@ -54,10 +54,10 @@ FString CommissionStatusText(const FTICommission& Commission,int Day)
 {
     switch(CommissionState(Commission,Day))
     {
-    case ECommissionState::Ready:return TEXT("已完成，可领取");
-    case ECommissionState::Claimed:return TEXT("酬谢已领取");
-    case ECommissionState::Expired:return TEXT("已到期，下期再来");
-    default:return FString::Printf(TEXT("还有 %d 天"),FMath::Max(0,Commission.DueDay-Day+1));
+    case ECommissionState::Ready:return TEXT("可领取");
+    case ECommissionState::Claimed:return TEXT("已领取");
+    case ECommissionState::Expired:return TEXT("已过期");
+    default:return FString::Printf(TEXT("剩余 %d 天"),FMath::Max(0,Commission.DueDay-Day+1));
     }
 }
 
@@ -70,7 +70,7 @@ static int FactoryCapacity(const FTILand& Land,int Machines)
         int Batches=FMath::Min(Place.Level,Place.Jobs)+Machines/2;
         if(Place.Route<0)Batches=FMath::Max(1,Batches/2);
         if(Machines==3&&Place.Route>=0)++Batches;
-        for(int Index=0;Index<RecipeCount;++Index)if(Recipes[Index].Kind==Place.Kind){Capacity+=Batches*Recipes[Index].Qty;break;}
+        for(int Index=0;Index<RecipeCount;++Index)if(Recipes[Index].Kind==Place.Kind){Capacity+=Batches*(Recipes[Index].Qty+int(Machines>0));break;}
     }
     return Capacity;
 }
@@ -100,7 +100,8 @@ static int CommissionIsland(const FTISession& State,ETICommissionKind Kind,int S
 
 void FSim::RefreshCommissions()
 {
-    if(S.Chapter<StoryCount&&S.Day<15)return;
+    S.Commissions.Reset();if(S.Day>0)return; // the people ask for things themselves now, see IslandPolitics.cpp
+    if(S.Chapter<OpeningCount&&S.Day<15)return;
     if(S.CommissionRefreshDay&&S.Day<S.CommissionRefreshDay)return;
     int Expired=0;
     S.Commissions.RemoveAll([&](const FTICommission& Commission)
@@ -109,7 +110,7 @@ void FSim::RefreshCommissions()
         if(State==ECommissionState::Expired)++Expired;
         return State!=ECommissionState::Ready;
     });
-    if(Expired)Log(FString::Printf(TEXT("%d 份岛屿委托已到期，岛民留了新的来信。未完成的委托不扣款。"),Expired));
+    if(Expired)Log(FString::Printf(TEXT("%d 个委托已过期"),Expired));
     S.CommissionRefreshDay=S.Day+7;
     ++S.CommissionCycle;
     const int Tier=FMath::Clamp(1+(S.Day-15)/28,1,5);
@@ -151,7 +152,7 @@ void FSim::RefreshCommissions()
         case ETICommissionKind::SeasonalHarvest:
         {
             static const int Crops[]={Grain,Tomato,Pumpkin,Carrot};
-            Commission.Item=Crops[S.Season()];Commission.Target=FMath::Min(80,20+Tier*8);break;
+            Commission.Item=Crops[S.Crops()];Commission.Target=FMath::Min(80,20+Tier*8);break;
         }
         case ETICommissionKind::Hospitality:
         {
@@ -170,20 +171,21 @@ void FSim::RefreshCommissions()
         }
         S.Commissions.Add(Commission);
     }
-    Log(TEXT("岛屿委托更新了。每份委托有七天时间，完成后的酬谢会为你保留。"),true);
+    Log(TEXT("委托已更新"),true);
     ++Revision;
 }
 
 bool FSim::ClaimCommission(int Id)
 {
     auto* Commission=S.Commissions.FindByPredicate([&](const auto& Entry){return Entry.Id==Id;});
-    if(!Commission||CommissionState(*Commission,S.Day)!=ECommissionState::Ready)return Fail(TEXT("这份委托还不能领取酬谢"));
+    if(!Commission||CommissionState(*Commission,S.Day)!=ECommissionState::Ready)return Fail(TEXT("未完成"));
     Commission->ClaimedDay=S.Day;
     const int Reward=Commission->Reward,Fame=Commission->Fame;
     const FString Title=CommissionTitle(*Commission);
     Change(Grants,Reward);Award(25+Reward/20,Fame);++S.TotalCommissions;
-    Log(FString::Printf(TEXT("完成岛屿委托「%s」，收到 %d 元酬谢。"),*Title,Reward),true);
-    Report(FString::Printf(TEXT("%s  ·  酬谢 %d 元，声望 +%d"),*Title,Reward,Fame));
+    Emit(EHappen::CommissionDone,int(Commission->Kind),Reward);
+    Log(FString::Printf(TEXT("委托%s完成  +%s"),*Title,*Tide::Yuan(Reward)),true);
+    Report(FString::Printf(TEXT("+%s  人气 +%d"),*Tide::Yuan(Reward),Fame));
     ++Revision;return true;
 }
 
@@ -197,7 +199,7 @@ void FSim::CommissionProgress(ETICommissionKind Kind,int Island,int Quantity,int
         const int Before=Commission.Progress;
         Commission.Progress=static_cast<int32>(FMath::Min<int64>(Commission.Target,int64(Commission.Progress)+Quantity));
         if(Before<Commission.Target&&Commission.Progress>=Commission.Target)
-            Log(FString::Printf(TEXT("岛屿委托「%s」已完成，可以领取酬谢。"),*CommissionTitle(Commission)),true);
+            Log(FString::Printf(TEXT("委托%s可领取"),*CommissionTitle(Commission)),true);
         ++Revision;
     }
 }

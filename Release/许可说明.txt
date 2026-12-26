@@ -1,0 +1,17 @@
+﻿潮汐岛使用了以下引擎、字体和声音。
+
+Unreal Engine
+Tide Island uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
+Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.
+
+字体：资源圆体（Resource Han Rounded CN）
+Copyright © 2018—2022 Cyano Hao. Portions © 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+SIL Open Font License 1.1，全文见 Licenses\ResourceHanRounded-OFL.txt
+
+声音
+全部是 CC0 1.0 许可的真实录音，来自 FSD50K 和 OpenGameArt。
+FSD50K: an Open Dataset of Human-Labeled Sound Events. Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font, Xavier Serra. https://zenodo.org/records/4060432 （CC BY 4.0，本作只使用其中单独标明 CC0 1.0 的录音）
+每一条录音的作者见 Licenses\Sounds.md
+
+FreeType
+Portions of this software are copyright © The FreeType Project (http://www.freetype.org). All rights reserved.

@@ -1,4 +1,10 @@
 #include "IslandSim.h"
+#include "IslandEconomics.h"
+#include "IslandOutlook.h"
+#include "IslandPolitics.h"
+#include "IslandServices.h"
+#include "IslandTrade.h"
+#include "IslandTreasury.h"
 namespace Tide
 {
 static int Pending(const FTISession& S,int I)
@@ -7,10 +13,7 @@ static int Pending(const FTISession& S,int I)
     for(auto& C:S.Cargo)if(C.To==I)N+=C.Qty;
     return N;
 }
-static bool Fuelled(const FTIPlace& B,const FTILand& L)
-{
-    return B.Ready() && (B.Jobs>0 || !Plans[B.Kind].Jobs) && (L.Demand<=L.Power || B.Priority>1 || Plans[B.Kind].Group!=3);
-}
+static int Book1(const FTISession& S,int Island){return S.Market.Today.IsValidIndex(Island)?S.Market.Today[Island].Arrived:0;}
 int FSim::BatchesFor(const FTIPlace& B)const
 {
     for(int i=0;i<RecipeCount;++i)if(Recipes[i].Kind==B.Kind)
@@ -20,110 +23,57 @@ int FSim::BatchesFor(const FTIPlace& B)const
     }
     return 0;
 }
+// Places that need no ingredients: what comes out of them in a day, for every level.
+FYield YieldOf(int Kind)
+{
+    switch(Kind)
+    {
+    case CoconutGrove:return {Coconuts,8};case VanillaFarm:return {Vanilla,1};case PearlFarm:return {Pearl,1};case CaneField:return {Cane,10};
+    case Bottler:return {BottledWater,14};case Phosphate:return {Ore,16};
+    default:return {};
+    }
+}
 void FSim::Produce(FTILand& L,int H)
 {
-    const int FreeAtOpen=L.StockCap()-L.StockTotal()-Pending(S,L.Id);
-    int Space=FreeAtOpen;
     auto& G=Maps[L.Id];
-    // Inbound goods are kept in transit until the cart arrives. Processing later
-    // in a day can consume only shipments that have already been delivered.
+    // What is made travels to the warehouse first. A works that runs later in the day can only use what has arrived.
     for(auto& B:L.Places)
     {
-        int K=B.Kind;
-        if(!B.Ready())continue;
-        if(K==Field)
+        if(!B.Ready()||!Makes(B.Kind)||H!=RunHour(B.Kind))continue;
+        const auto R=PlanRun(*this,L,B,true);B.Output=0;
+        switch(R.Hold)
         {
-            if(B.Crop>=0&&!B.Ripe())
-            {
-                int Rate=(S.Weather==Heat&&B.WaterDay!=S.Day)?1:2;
-                if(S.Weather==Showers)B.WaterDay=S.Day;
-                B.Growth+=Rate+int(B.Level==3);
-                if(B.Ripe()||B.Growth%4<=1)++Revision;
-            }
-            continue;
+        case EHold::None:break;
+        case EHold::Staff:B.Status=TEXT("缺人");continue;
+        case EHold::Power:B.Status=TEXT("缺电");continue;
+        case EHold::Water:B.Status=TEXT("缺水");continue;
+        case EHold::Wind:B.Status=TEXT("大风停航");continue;
+        case EHold::Dirty:B.Status=TEXT("水质过差");continue;
+        case EHold::Road:B.Status=TEXT("道路不通");continue;
+        case EHold::Room:B.Status=FString(Goods[R.Item].Label)+TEXT("已满仓");continue;
+        case EHold::Stock:
+            B.Status=FString(TEXT("缺"))+Goods[R.Lack].Label;L.Pressure[R.Lack]=FMath::Min(40,L.Pressure[R.Lack]+4);
+            Emit(EHappen::ProductionStuck,R.Lack,0,B.Id,B.Cell,L.Id);continue;
+        default:continue;
         }
-        bool Agro=K==Farm||K==Greenhouse||K==Orchard||K==Fishery||K==Hive;
-        if(!Agro&&K!=Ranch&&K!=Coop&&Plans[K].Group!=3&&K!=Cafe)continue;
-        const int RunTime=Agro?9:K==Mill||K==Coop||K==Ranch||K==Loom?12:K==Cafe?17:15;
-        if(H!=RunTime)continue;
-        B.Output=0;
-        if(!B.Jobs){B.Status=TEXT("缺少工人");continue;}
-        if(!Fuelled(B,L)||(L.Power<L.Demand&&K==Greenhouse)){B.Status=TEXT("供电不足");continue;}
-        if(L.Thirst>4&&(K==Farm||K==Ranch||K==Greenhouse)&&S.Day%2==0){B.Status=TEXT("缺水停工");continue;}
-        int I=-1,N=0,Qty=0,Fee=0,Recipe=-1;
-        int Run=FMath::Min(B.Level,B.Jobs)+S.Machine/2;
-        if(B.Route<0)Run=FMath::Max(1,Run/2);
-        if(S.Machine==3&&B.Route>=0)++Run;
-        if(K==Farm||K==Greenhouse)
+        const auto* Depot=L.ById(R.Depot);if(!Depot)continue;
+        const FIntPoint Origin=G.Approach(B.Cell,Depot->Cell);auto Way=G.Path(Origin,G.Approach(Depot->Cell,B.Cell));Way.Insert(Origin,0);
+        const int Qty=R.Qty();
+        if(R.Recipe>=0)
         {
-            I=FMath::Clamp(B.Crop,0,5);
-            N=(K==Greenhouse?8:5)+int(L.Id==1)*2+int(FavoredSeason[I]==S.Season())*2;
-            N=I==Grain?N+2:I>=Cotton?N-2:N;
-            if(K==Farm&&(S.Weather==Heat||S.Season()==3)&&I!=Carrot)N=FMath::Max(2,N*2/3);
-            Fee=Goods[GrainSeed+I].Price*2;
+            const auto& Q=Recipes[R.Recipe];if(R.Ordered){SpendDollars(*this,DollarGoods,R.Ordered);if(B.Private())Spend(*this,B.Id,AtHome(*this,R.Ordered));}double From=0;
+            for(auto [Item,Each]:{TPair<int,int>(Q.A,Q.NA),TPair<int,int>(Q.B,Q.NB)})if(Item>=0){const int Used=Each*R.Runs,Own=FMath::Min(Used,L.Stocks[Item]);L.Stocks[Item]-=Own;S.Trade.Came[Item]+=Used-Own;From+=Own*FarmGate(*this,Item);Buyout(*this,Item,Own);}
+            if(const int Fee=FMath::RoundToInt32(From);Fee&&B.Private()){Spend(*this,B.Id,Fee);Change(Sales,Fee);}
         }
-        else if(K==Orchard)
-        {
-            I=Berry;N=4+int(L.Id==1)*2+int(S.Season()==2)*3;
-            if(S.Season()==3)N=FMath::Max(2,N*2/3);
-        }
-        else if(K==Hive)
-        {
-            I=Honey;N=1;
-            for(auto& Other:L.Places)if((Other.Kind==Garden||Other.Kind==Orchard)&&Other.Ready()&&Range(Other.Cell,B.Cell)<=3)N=FMath::Min(N+1,4);
-        }
-        else if(K==Fishery)
-        {
-            if(S.Weather==Gale&&!L.Built(Beacon)){B.Status=TEXT("大风停航");continue;}
-            I=(L.Id==2&&S.Day%3==0)?Crab:Fish;N=3+(L.Id==2?2:0);
-        }
-        else
-        {
-            for(int j=0;j<RecipeCount;++j)if(Recipes[j].Kind==K){Recipe=j;break;}
-            if(Recipe<0)continue;
-            auto& R=Recipes[Recipe];
-            I=R.Out;N=R.Qty;
-            Run=FMath::Min(Run,L.Stocks[R.A]/R.NA);
-            if(R.B>=0)Run=FMath::Min(Run,L.Stocks[R.B]/R.NB);
-            if(!Run)
-            {
-                int Missing=L.Stocks[R.A]<R.NA?R.A:R.B;
-                B.Status=FString(TEXT("缺少"))+Goods[Missing].Label;
-                L.Pressure[Missing]=FMath::Min(40,L.Pressure[Missing]+4);
-                continue;
-            }
-        }
-        auto* Depot=L.ById(L.Nearest(Warehouse,B.Cell));
-        if(!Depot)Depot=L.ById(L.Nearest(Hall,B.Cell));
-        if(!Depot)continue;
-        int Cost=0;
-        FIntPoint Origin=G.Approach(B.Cell,Depot->Cell);
-        FIntPoint End=G.Approach(Depot->Cell,B.Cell);
-        auto RoutePath=G.Path(Origin,End,&Cost);
-        if(Cost<0){B.Status=TEXT("仓库道路被堵");continue;}
-        RoutePath.Insert(Origin,0);
-        int Time=FMath::Clamp(1+Cost/(L.Built(Stop)?155:105),1,6);
-        int Per=Recipe>=0?Recipes[Recipe].NA+Recipes[Recipe].NB:0;
-        if(N>Per)Run=FMath::Min(Run,FMath::Max(0,Space)/(N-Per));
-        if(Run<=0){B.Status=TEXT("仓库已满");continue;}
-        Qty=Run*N;
-        if(Recipe>=0)
-        {
-            auto& R=Recipes[Recipe];
-            L.Stocks[R.A]-=R.NA*Run;
-            if(R.B>=0)L.Stocks[R.B]-=R.NB*Run;
-        }
-        if(Fee)Change(Costs,-Fee*Run);
-        Change(Freight,-(Time+(B.Route<0?4:0)));
-        Space+=(Per-N)*Run;
+        // The state's store buys whatever a private place turns out and sees to it that a ship takes it.
+        if(B.Private()){const int Worth=FMath::RoundToInt32(FarmGate(*this,R.Item)*Qty);Spend(*this,B.Id,R.Fee*R.Runs+R.Travel);Earn(*this,B.Id,Worth);Consign(*this,R.Item,Qty);}
+        else{if(R.Fee)Change(Costs,-R.Fee*R.Runs);Change(Freight,-(R.Travel+(B.Route<0?4:0)));}
         auto& C=S.Cargo.AddDefaulted_GetRef();
-        C.From=C.To=L.Id;C.Depot=Depot->Id;C.Qty=Qty;C.Item=I;C.Tick=C.MaxTicks=Time;
-        C.Path=MoveTemp(RoutePath);
+        C.From=C.To=L.Id;C.Depot=Depot->Id;C.Qty=Qty;C.Item=R.Item;C.Tick=C.MaxTicks=R.Travel;C.Path=MoveTemp(Way);
         B.Output=Qty;L.LastProduced+=Qty;
-        if(K==Farm||K==Greenhouse)CommissionProgress(ETICommissionKind::SeasonalHarvest,L.Id,Qty,I);
-        B.Status=FString::Printf(TEXT("已发%s ×%d，路程 %d 小时"),Goods[I].Label,Qty,Time);
-        if(I==Bread)S.TotalBaked+=Qty;
-        S.TotalBatches+=Run;
+        B.Status=FString::Printf(TEXT("%s ×%d  %d 小时后入库"),Goods[R.Item].Label,Qty,R.Travel);
+        S.TotalBatches+=R.Runs;
+        Emit(EHappen::ProductionDone,R.Item,Qty,B.Id,B.Cell,L.Id);
     }
 }
 void FSim::ProcessCargo()
@@ -142,170 +92,177 @@ void FSim::ProcessCargo()
         {
             S.TotalShipped+=C.Qty;
             CommissionProgress(ETICommissionKind::SeaLogistics,L.Id,C.Qty);
-            Log(FString::Printf(TEXT("货轮抵达%s，卸下%s ×%d。"),Isle[L.Id],Goods[C.Item].Label,C.Qty));
+            RecordCommunityUse(ECommunityUse::SeaArrival,L.Id,C.Qty,C.Item);
+            Log(FString::Printf(TEXT("%s到货  %s ×%d"),Isle[L.Id],Goods[C.Item].Label,C.Qty));
         }
         else
         {
             if(auto* B=L.ById(C.Depot))B->Delivered+=C.Qty;
             if(C.Item>=Flour&&C.Item<=Preserve)CommissionProgress(ETICommissionKind::FactoryDelivery,L.Id,C.Qty);
+            if(C.Item>=Flour&&C.Item<=Preserve)RecordCommunityUse(ECommunityUse::FactoryDelivery,L.Id,C.Qty,C.Item);
         }
+        const int Item=C.Item,Quantity=C.Qty,Port=L.Id;
         S.Cargo.RemoveAt(i);
+        Emit(BySea?EHappen::ShipArrived:EHappen::CargoArrived,Item,Quantity,0,L.Dock,Port);
     }
 }
+// What people eat at home. First what the country makes itself, a crate feeds four. The rest comes by ship and is paid in dollars.
 void FSim::Retail(FTILand& L)
 {
-    int RetailSlots=4+L.Total(Market)*14+L.Total(Bakery)*4+L.Total(Cafe)*3;
-    for(auto& B:L.Places)if(B.Kind==Market||B.Kind==Bakery||B.Kind==Cafe)B.Customer=0;
-    L.FoodSold=0;
-    int Stock=L.People.Num();
-    int Offset=Stock?S.Day%Stock:0;
-    for(int n=0;n<Stock;++n)
+    // The table follows the store: whatever lies there in piles gets eaten first, three things at a time.
+    TArray<int> Larder;for(int I:{Fish,CannedFish,Coconuts,Carrot,Tomato,Egg,Milk,Crab,Melon,Berry,Pumpkin,Grain,Flour,Cheese,Preserve})if(L.Stocks[I]>L.Reserve[I])Larder.Add(I);
+    Larder.StableSort([&](int A,int B){return L.Stocks[A]-L.Reserve[A]>L.Stocks[B]-L.Reserve[B];});
+    int Slots=10+L.Total(Market)*18+L.Total(Bazaar)*60+L.Total(Mall)*70+L.Total(Bakery)*8,Left[CountItems]={};
+    for(auto& B:L.Places)if(B.Kind==Bakery||B.Kind==Cafe||B.Kind==Bazaar)B.Customer=0;
+    L.FoodSold=0;auto& Q=S.Treasury;const double Level=Q.Prices*.001;
+    const int Many=L.People.Num(),Offset=Many?S.Day%Many:0,Tariff=TaxOf(*this,TaxCustoms);
+    const double AbroadEach=.4*WorldPrice(*this,Grain)/FMath::Max(1.,Goods[Grain].Price*1.25); // tens of dollars for a day's food
+    const int MealHere=FMath::Max(1,FMath::RoundToInt32(4*Level)),MealAbroad=FMath::Max(1,FMath::RoundToInt32(3.4*Level*(1.+Tariff*.01)*Q.Course/800.));
+    int Own=0,Shipped=0;
+    for(int N=0;N<Many;++N)
     {
-        auto& P=L.People[(n+Offset)%Stock];
-        if(!P.Adult()||!P.Work)P.Balance+=P.Age<18?18:26;
-        if(RetailSlots<=0||P.Hunger>=83)continue;
-        int WishList[]={P.Wish,Bread,Carrot,Tomato,Fish,Egg,Milk,Grain,Berry,Melon,Juice,Stew};
-        bool Served=false;
-        for(int I:WishList)
-        {
-            if(I==Shell||I==Timber||I==Rock||L.Stocks[I]<=L.Reserve[I])continue;
-            int Pay=FMath::Max(4,L.Prices[I]*3/4);
-            if(P.Balance<Pay)continue;
-            P.Balance-=Pay;P.Hunger=FMath::Min(100,P.Hunger+45);
-            --L.Stocks[I];--RetailSlots;++L.FoodSold;
-            Change(Sales,Pay);
-            if(auto* M=L.ById(L.Nearest(Market,Cell(P.Position))))M->Customer++;
-            Served=true;break;
-        }
-        if(!Served)L.Pressure[Bread]=FMath::Min(40,L.Pressure[Bread]+2);
-        if(L.Stocks[Chair]>L.Reserve[Chair]&&P.Balance>235&&S.Day%5==0)
-        {P.Balance-=L.Prices[Chair];--L.Stocks[Chair];Change(Sales,L.Prices[Chair]);P.Mood=FMath::Min(100,P.Mood+5);}
+        auto& P=L.People[(N+Offset)%Many];
+        if(P.Hunger>=72)continue;                      // has eaten out
+        if(Slots<=0)break;
+        int Item=-1;for(int K=0;K<Larder.Num()&&Item<0;++K){const int I=Larder[(K+(K<3?N%FMath::Min(3,Larder.Num()):0))%Larder.Num()];if(Left[I]>0||L.Stocks[I]>L.Reserve[I])Item=I;}
+        int Pay=MealHere;
+        if(Item>=0){if(!Left[Item]){--L.Stocks[Item];Left[Item]=4;Buyout(*this,Item,1);}--Left[Item];++Own;}
+        else if((Shipped+1)*AbroadEach<=Q.Reserves){++Shipped;Pay=MealAbroad;}
+        else {L.Pressure[Bread]=FMath::Min(40,L.Pressure[Bread]+2);continue;}
+        // Children and whoever has nothing left eat at the cost of the family, or of nobody.
+        FTIPerson* Purse=&P;if(P.Age<18)if(auto* Parent=L.Person(P.Parent))Purse=Parent;
+        const int Paid=FMath::Min(Purse->Balance,Pay);Purse->Balance-=Paid;Change(Sales,Paid);
+        P.Hunger=FMath::Min(100,P.Hunger+46);--Slots;++L.FoodSold;
+        if(auto* M=L.ById(L.Nearest(Market,Cell(P.Position))))M->Customer++;
     }
-    // Visitors really consume stock. Bedding and lunch quality change receipts.
-    int Extra=0;
-    for(int i=0;i<L.Visitors;i++)
+    if(Shipped)
     {
-        const int List[]={Sandwich,Stew,Juice,Pie,Honey,Preserve,Bread};
-        for(auto I:List) if(L.Stocks[I]>L.Reserve[I])
-        {
-            --L.Stocks[I];Extra+=L.Prices[I]*(L.Built(Cafe)?16:12)/10;break;
-        }
+        const int Dollars=FMath::Max(1,FMath::RoundToInt32(Shipped*AbroadEach));SpendDollars(*this,DollarFood,Dollars);
+        Q.Consumed+=Shipped*3;S.Trade.Came[Grain]+=FMath::DivideAndRoundUp(Shipped,4);
     }
-    if(L.Booking&&L.Stocks[Cloth]>L.Reserve[Cloth]){--L.Stocks[Cloth];Extra+=95;}
-    if(Extra)Change(Guests,Extra);
-    if(L.AutoSell>=0&&L.Built(Station))
+    S.Trade.OwnMeals+=Own;S.Trade.ShippedMeals+=Shipped;
+    // Phones, shoes, rice cookers: whoever has something left buys it, and all of it comes by ship.
+    int Shelf=6+L.Total(Market)*14+L.Total(Bazaar)*12+L.Total(Mall)*120,Spent=0;const int Most=FMath::RoundToInt32(16*Level);
+    for(int N=0;N<Many&&Shelf>0;++N)
     {
-        int I=L.AutoSell, N=FMath::Clamp(L.Stocks[I]-FMath::Max(4,L.Reserve[I]),0,18);
-        if(N>0){int Money=N*L.Prices[I];L.Stocks[I]-=N;Change(Export,Money);S.TotalSold+=Money;}
+        auto& P=L.People[(N*7+Offset)%Many];if(!P.Adult()||P.Balance<70)continue;
+        const int Buy=FMath::Min(Most+P.Balance/22,(P.Balance-50)/9);if(Buy<2)continue;
+        P.Balance-=Buy;P.Mood=FMath::Min(100,P.Mood+1);Spent+=Buy;--Shelf;
+    }
+    if(const int Dollars=FMath::Min(FMath::Max(0,Q.Reserves),FMath::RoundToInt32(Spent*.6/CourseOf(*this)));Spent)
+    {
+        int Heads=0,Own1=0;for(const auto& B:L.Places)if((B.Kind==Market||B.Kind==Bazaar||B.Kind==Mall)&&B.Ready()){++Heads;Own1+=B.Private();}
+        const int Private=Heads?Spent*Own1/Heads:0;if(Private)for(const auto& B:L.Places)if((B.Kind==Market||B.Kind==Bazaar||B.Kind==Mall)&&B.Ready()&&B.Private()){Earn(*this,B.Id,Private/Own1);Spend(*this,B.Id,Private/Own1*6/10);}
+        S.Today.Made+=Private;if(Spent>Private)Change(Sales,Spent-Private);SpendDollars(*this,DollarGoods,Dollars);Q.Consumed+=Spent*6/10;
     }
 }
-void FSim::Tours(FTILand& L)
+void FSim::Tours(FTILand& L){PlanBoats(*this,L);}
+// What an evening costs and brings on one island. The forecast on the budget page and the books both read this.
+FBill BillOf(const FSim& G,const FTILand& L)
 {
-    int Beds=L.Total(Inn)*6+L.Total(Camp)*3;
-    int Pull=L.Total(Beach)*(S.Season()==1?6:3)+L.Total(Museum)*4+L.Total(Beacon)*3+L.Total(Pier)+L.Total(Garden)/2+L.Total(Cafe)*2+L.Total(Park)+L.Total(Station)*2;
-    for(auto& B:L.Places)if(B.Kind==Camp&&B.Ready())for(auto& A:L.Places)if(A.Ready()&&A.Kind==Grove&&Range(A.Cell,B.Cell)<4){Pull+=2;break;}
-    if(L.Built(Museum)){int Known=0;for(int i=0;i<GrainSeed;i++)Known+=S.Discoveries[i];Pull+=Known/4;}
-    Pull+=S.Fame/9+int(L.Id==2)*4+int(L.Policy==Tourist)*3+int(L.Promotion>0)*5;
-    if(S.Weather==Gale)Pull/=4;
-    if(S.Weather==Showers)Pull=Pull*2/3;
-    if(S.Day%7==0)Pull+=6;
-    L.Visitors=FMath::Clamp(Pull*FMath::Max(10,L.Clean)/100,0,FMath::Min(4+Beds+L.Total(Station)*6,L.VisitorLimit));
-    L.Booking=FMath::Min(Beds,L.Visitors);
-    if(L.Promotion>0)--L.Promotion;
-    S.TotalVisitors+=L.Visitors;S.TotalGuests+=L.Booking;
-    S.Today.Tourists+=L.Visitors;
+    FBill E;const auto& S=G.S;double Keep=0;
+    for(int Id=0;Id<CommunityProjectCount;++Id)if(G.HasCommunityProject(Id)&&CommunityProjectDefinition(Id)->Island==L.Id)Keep+=CommunityProjectDefinition(Id)->Maintenance;
+    static const double Purse[3]={.75,1.,1.35};
+    for(const auto& B:L.Places)if(B.Ready())
+    {
+        Keep+=B.CostPerDay()*BudgetFactor(G,B.Kind)*Purse[FMath::Clamp(B.Budget,0,2)];
+        E.Experts+=B.Experts;
+    }
+    if(L.Policy==Green)Keep+=22;
+    if(L.Policy==Tourist)Keep+=30;
+    if(L.Policy==Trade)Keep+=25;
+    Keep*=S.Difficulty==0?.75:S.Difficulty==2?1.4:1.;
+    E.Upkeep=FMath::RoundToInt32(Keep*S.Treasury.Prices*.001*FMath::Clamp(1.-G.Bonus(EBonus::UpkeepCut,-1,L.Id),.3,1.));
+    for(const auto& F:S.Economy.Firms)if(F.Island==L.Id)if(const auto* B=L.ById(F.Place);B&&B->Hours==0){E.Ground+=GroundTax(G,L,*B);E.Trade+=F.Past.Num()?FMath::Max(0,F.Past[0])*TaxOf(G,TaxTrade)/100:0;}
+    for(const auto& R:L.People)
+    {
+        const auto* Job=R.Work?L.ById(R.Work):nullptr;int Gross=Job?R.Wage:0;
+        if(Gross&&Sells(Job->Kind)&&!Lodging(Job->Kind))if(const auto* Shop=ShopOf(S,*Job);Shop&&Shop->Shift==ShiftAll)Gross=Gross*3/2;
+        if(Gross>0){if(Job->Private())E.Paid.FindOrAdd(Job->Id)+=Gross;else E.Wages+=Gross;}
+        const int Levy=Gross*TaxOf(G,TaxIncome)/100;E.Income+=Levy;
+        const int Rent=FMath::Clamp(R.Balance+Gross-Levy,0,RentOf(L,R));const auto* House=R.Owner?nullptr:L.ById(R.Home);
+        if(House&&House->Private())E.Homes.FindOrAdd(House->Id)+=Rent;else E.Rent+=Rent;
+        E.People.Add({Gross-Levy-Rent});
+    }
+    return E;
 }
 void FSim::CostsToday(FTILand& L)
 {
-    int Maintenance=0,Wages=0,Rent=0,Activity=0;
-    for(auto& B:L.Places)if(B.Ready())
-    {
-        Maintenance+=B.CostPerDay();
-        if(B.Owner&&L.Person(B.Owner)&&!IsHome(B.Kind))
-        {
-            auto* R=L.Person(B.Owner);
-            int Earnings=FMath::Max(0,B.Customer*4+B.Output*4+16-Plans[B.Kind].Upkeep);
-            R->Balance+=Earnings;
-            Rent+=Earnings*L.LandTax/100;
-        }
-        if(B.Kind==Inn||B.Kind==Camp)Activity+=B.Jobs;
-    }
-    for(auto& R:L.People)
-    {
-        int Gross=R.Work?R.Wage:0;
-        if(Gross>0){Wages+=Gross;R.Balance+=Gross;}
-        if(R.Age<18)continue;
-        auto* H=L.ById(R.Home);
-        int Due=R.Owner?2:H?FMath::Max(2,L.Value(H->Cell)*L.LandTax/120):0;
-        int Charge=FMath::Min(Due,R.Balance);
-        Rent+=Charge;R.Balance-=Charge;
-    }
-    if(L.Policy==Green)Maintenance+=22;
-    if(L.Policy==Tourist)Maintenance+=30;
-    if(L.Policy==Trade)Maintenance+=25;
-    if(S.Difficulty==0)Maintenance=Maintenance*3/4;
-    if(S.Difficulty==2)Maintenance=Maintenance*3/2;
-    if(Maintenance)Change(Upkeep,-Maintenance);
-    if(Wages)Change(Payroll,-Wages);
-    if(Rent)Change(Lease,Rent);
-    int Fees=L.Visitors*(8+S.Fame/20)+L.Booking*(Activity?32:13);
+    const auto E=BillOf(*this,L);
+    RecordCommunityUse(ECommunityUse::GuestNights,L.Id,L.Booking);
+    for(int I=0;I<L.People.Num();++I)L.People[I].Balance=FMath::Max(0,L.People[I].Balance+E.People[I]);
+    if(E.Upkeep)Change(Upkeep,-E.Upkeep);
+    if(E.Wages)Change(Payroll,-E.Wages);
+    if(E.Rent)Change(Lease,E.Rent);
+    if(E.Income)Change(Taxes,E.Income);
+    S.Economy.Output+=E.Wages+E.Rent;S.Economy.Works+=E.Upkeep/3;SettleFirms(*this,L,E);
+    if(E.Experts)SpendDollars(*this,DollarExperts,E.Experts*8);
+    // Our share of the tickets, and what everybody pays who comes ashore.
+    const int Fees=TicketsTonight(*this,L.Id);
     if(Fees)Change(Guests,Fees);
-    if(S.Weather==Gale&&S.Resilience==0)
+    if(S.Weather==Gale&&S.Resilience==0&&!(L.Id==0&&S.Storm.Phase!=StormNone&&S.Storm.Lands==S.Day)) // a typhoon keeps its own books
     {
         int Bill=FMath::Max(0,50+L.People.Num()*2-20*L.Total(Grove)-30*L.Total(Beacon));
-        if(Bill){Change(Events,-Bill);Log(FString::Printf(TEXT("%s风灾维修花费 %d 元。"),Isle[L.Id],Bill));}
+        if(Bill)Emit(EHappen::StormDamage,-1,Bill,0,FIntPoint(-99,-99),L.Id);
+        if(Bill){Change(Events,-Bill);Log(FString::Printf(TEXT("%s大风维修  −%s"),Isle[L.Id],*Tide::Yuan(Bill)));}
     }
     if(L.Clean<30)Award(0,-2);
-    else if(L.Happy()>=70&&L.Visitors>=4)Award(3,1);
+    else if(L.Happy()>=70&&L.Visitors>=4)Award(3);
     L.LastProduced=0;
 }
-int FSim::FreightFee(int Q)const{return 8+Q*2;}
-int FSim::Permit(int I)const{return I==1?1200:I==2?1650:0;}
+int TicketsTonight(const FSim& G,int Island){return FMath::RoundToInt32(Book1(G.S,Island)*(2.+TaxOf(G,TaxVisitor)*.1)*FMath::Clamp(1.+G.Bonus(EBonus::VisitorSpend,-1,Island),.5,2.));}
+int FSim::FreightFee(int Q)const{return FreightFee(Q,S.Local);}
+int FSim::FreightFee(int Q,int Source)const
+{
+    const int Base=8+Q*2;
+    return Source==2&&HasCommunityProject(4)?FMath::Max(8,Base*80/100):Base;
+}
+int FSim::Permit(int I)const{return I==1?3000:I==2?6000:0;}
 bool FSim::Travel(int Target)
 {
-    if(Target==S.Local||Target<0||Target>=Islands)return Fail(TEXT("请在航海图上选择另一座岛"));
-    if(S.Insolvent)return Fail(TEXT("经营已暂停，先处理债务，再安排旅程"));
-    if(S.Minute+TripMinutes>Dusk)return Fail(TEXT("客轮每程需要 30 分钟，今天来不及靠岸了，明早再出发吧"));
+    if(Target==S.Local||Target<0||Target>=Islands)return Fail(TEXT("已在当前岛屿"));
+    if(S.Insolvent)return Fail(TEXT("资金不足"));
     if(!S.Lands[Target].Owned)
     {
-        if(!S.Lands[0].Built(Station))return Fail(TEXT("先在主岛海岸建成渡轮站"));
+        if(!S.Lands[0].Built(Station))return Fail(TEXT("需轮渡码头"));
         if(!CanPay(Permit(Target)))return false;
         Change(Construction,-Permit(Target));Setup(Target);Tours(S.Lands[Target]);
         Award(60,5);
-        Log(FString(TEXT("客轮首次抵达"))+Isle[Target]+TEXT("。这里也有独立的市场与岛仓。"),true);
+        Log(FString(TEXT("开发"))+Isle[Target],true);
     }
     FishingPending=false;FishingIsland=-1;
     S.Local=Target;
     auto& L=Here();
     S.Player=Pt(Map().Approach(L.Dock,{0,0}));
     ++SceneRevision;
-    Report(FString::Printf(TEXT("已靠岸  ·  %s  ·  航程 %d 分钟"),Isle[Target],TripMinutes));
-    Progress(TripMinutes);
+    Report(FString(Isle[Target]));
+    Emit(EHappen::Travelled,Target,0);
     return true;
 }
 bool FSim::Dispatch(int Source,int Target,int I,int N)
 {
-    if(!S.Lands.IsValidIndex(Source)||!S.Lands.IsValidIndex(Target)||Source==Target||I<0||I>=GrainSeed||N<1||N>120)return Fail(TEXT("航线参数无效"));
+    if(!S.Lands.IsValidIndex(Source)||!S.Lands.IsValidIndex(Target)||Source==Target||!Storable(I)||N<1||N>120)return Fail(TEXT("无法发货"));
     auto& A=S.Lands[Source];auto& B=S.Lands[Target];
-    if(!A.Owned||!B.Owned)return Fail(TEXT("请先开通两端港口"));
-    if(!A.Built(Station))return Fail(TEXT("出发港需要渡轮站"));
-    if(A.Stocks[I]<N)return Fail(TEXT("发货岛仓存量不足"));
-    if(B.StockTotal()+Pending(S,Target)+N>B.StockCap())return Fail(TEXT("目的岛仓位已满，已计入在途商品"));
-    int Fee=FreightFee(N);
+    if(!A.Owned||!B.Owned)return Fail(TEXT("未开发"));
+    if(!A.Built(Station))return Fail(TEXT("需轮渡码头"));
+    if(A.Stocks[I]<N)return Fail(TEXT("库存不足"));
+    if(B.StockTotal()+Pending(S,Target)+N>B.StockCap())return Fail(TEXT("对方仓库已满"));
+    int Fee=FreightFee(N,Source);
     if(!CanPay(Fee))return false;
     A.Stocks[I]-=N;Change(Freight,-Fee);
     FTICargo& C=S.Cargo.AddDefaulted_GetRef();C.From=Source;C.To=Target;C.Item=I;C.Qty=N;
     C.Tick=C.MaxTicks=4+FMath::Abs(Source-Target)+N/18;
     C.Path={A.Dock,B.Dock};
-    Report(FString::Printf(TEXT("货轮启程  ·  %d 小时后抵达%s"),C.Tick,Isle[Target]));return true;
+    Emit(EHappen::ShipLeft,I,N,Target,A.Dock,Source);
+    Report(FString::Printf(TEXT("%d 小时后到达%s"),C.Tick,Isle[Target]));return true;
 }
 bool FSim::Route(int Target,int I,int N)
 {
     auto& L=Here();
-    if(!N){L.ShipTo=-1;L.ShipBatch=0;Report(TEXT("已取消每日航线"));return true;}
-    if(!S.Lands.IsValidIndex(Target)||!S.Lands[Target].Owned||Target==L.Id||I<0||I>=GrainSeed||N<0||N>120||!L.Built(Station))return Fail(TEXT("航线两端必须开通，出发地需渡轮站"));
+    if(!N){L.ShipTo=-1;L.ShipBatch=0;Report(TEXT("航线已取消"));return true;}
+    if(!S.Lands.IsValidIndex(Target)||!S.Lands[Target].Owned||Target==L.Id||!Storable(I)||N<0||N>120||!L.Built(Station))return Fail(TEXT("需轮渡码头"));
     L.ShipTo=Target;L.ShipItem=I;L.ShipBatch=N;
-    Report(TEXT("已预约每日 09:00 发船，优先保留安全库存"));return true;
+    Report(TEXT("航线已设定"));return true;
 }
 }
 

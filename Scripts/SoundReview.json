@@ -1,0 +1,10 @@
+{"shots":[
+ {"name": "beach", "about": "beach at noon", "save": "Town27", "minute": 725, "weather": 0, "kind": 34, "zoom": 3200, "speed": 1, "wait": 22, "sound": 20},
+ {"name": "street", "about": "main street at noon, close", "save": "Town27", "minute": 725, "weather": 0, "at": [2, 0], "zoom": 2600, "speed": 1, "wait": 22, "sound": 20},
+ {"name": "street_far", "about": "main street at noon, from above", "save": "Town27", "minute": 725, "weather": 0, "at": [2, 0], "zoom": 15000, "speed": 1, "wait": 22, "sound": 20},
+ {"name": "supper", "about": "grills and tables in the evening", "save": "Town20", "minute": 1170, "weather": 0, "kind": 28, "zoom": 2300, "speed": 1, "wait": 22, "sound": 20},
+ {"name": "typhoon", "about": "typhoon at noon", "save": "Town27", "minute": 725, "weather": 4, "zoom": 4200, "speed": 1, "wait": 22, "sound": 20},
+ {"name": "finale", "about": "the last minutes of the year", "save": "Town48", "day": 56, "minute": 1293, "weather": 0, "zoom": 5350, "speed": 1, "wait": 28, "sound": 27},
+ {"name": "fishing", "about": "the rod, from the first pier", "save": "Town27", "minute": 640, "weather": 0, "speed": 1, "wait": 26, "sound": 25, "script": [{"t": -25.5, "cmd": ["FishSpot", -1]}, {"t": -25.2, "cmd": ["FishBot", 0, 90]}, {"t": -25.1, "cmd": ["FishForce", 20, 700]}]},
+ {"name": "ride", "about": "the round with the parcels", "save": "Town27", "minute": 660, "weather": 0, "speed": 1, "wait": 26, "sound": 25, "script": [{"t": -25.9, "cmd": ["Errand", 0, 7]}, {"t": -25.8, "cmd": ["ErrandAuto", 1]}]}
+]}
