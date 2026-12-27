@@ -79,7 +79,7 @@ namespace Tide
 struct FSim;
 struct FBill;
 enum EPush : int { PushWages, PushRent, PushAbroad, PushMoney, PushDemand, PushRate, CountPushes };
-enum EOffer : int { OfferBuilder, OfferLoan, OfferBuyout, OfferRescue, OfferWorkers, OfferCharter, OfferSwap, OfferTariff, OfferUpgrade, OfferStrike, OfferBank, CountOffers };
+enum EOffer : int { OfferBuilder, OfferLoan, OfferBuyout, OfferRescue, OfferWorkers, OfferCharter, OfferStrike, OfferBank, OfferSwap, OfferTariff, OfferUpgrade, CountOffers }; // saves hold the number: add new ones at the end
 enum EEntry : int { EntryFree, EntryLots, EntryNone };     // anybody, only on lots the state has named, nobody
 constexpr int Vacant=-2;                                    // owner of a place that went out of business
 extern const TCHAR* PushNames[CountPushes];

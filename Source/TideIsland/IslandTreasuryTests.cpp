@@ -166,11 +166,23 @@ bool FTideInterventionTest::RunTest(const FString&)
     TestTrue(TEXT("Buying dollars injects domestic liquidity and weakens fair rate"),Q.Loose>Loose0&&Q.Fair>=Fair0&&Q.Course>=Course0);
 
     // Selling dollars soaks up domestic liquidity and pulls market exchange rate down
-    const int LooseBeforeSell=Q.Loose,FairBeforeSell=Q.Fair,Wallet1=G.S.Wallet,Res1=Q.Reserves,Gain=AtHome(G,100);
+    const int LooseBeforeSell=Q.Loose,FairBeforeSell=Q.Fair,Wallet1=G.S.Wallet,Res1=Q.Reserves,Gain=SellDollarsYield(G,100);
     TestTrue(TEXT("Central bank sells dollars back"),SwapDollars(G,100));
     TestEqual(TEXT("Reserves drop by sold sum"),Res1-Q.Reserves,100);
     TestEqual(TEXT("Treasury receives domestic money"),G.S.Wallet-Wallet1,Gain);
     TestTrue(TEXT("Selling dollars drains loose liquidity and cools fair rate"),Q.Loose<LooseBeforeSell&&Q.Fair<=FairBeforeSell);
+
+    // Nobody earns by buying dollars and selling them again, in one go, in pieces or behind a peg
+    for(int Way=0;Way<4;++Way)
+    {
+        FSim T;TideKit::Rich(T,108);SetPeg(T,false);T.S.Wallet=900000;T.S.Today.DollarsIn=6000;FTIDay Good=T.S.Today;T.S.History.Insert(Good,0);
+        const int Had=T.S.Wallet,Held=T.S.Treasury.Reserves,Lot=Way==1?500:100;int Many=0;
+        while(Many<2000&&BuyDollarsLimit(T)>=Lot){if(!BuyDollars(T,Lot))break;Many+=Lot;}
+        if(Way==3)SetPeg(T,true);
+        const int Part=Way==2?100:Many;for(int Left=Many;Left>0;Left-=Part)SwapDollars(T,FMath::Min(Part,Left));
+        TestTrue(TEXT("Dollars were bought"),Many>=1000);TestEqual(TEXT("And all sold again"),T.S.Treasury.Reserves,Held);
+        TestTrue(FString::Printf(TEXT("Way %d earns nothing: %d"),Way,T.S.Wallet-Had),T.S.Wallet<Had);
+    }
 
     // Domestic bond issuance also sterilizes excess liquidity
     Q.Loose=800;const int Ster0=Q.Sterilized;
@@ -240,10 +252,12 @@ bool FTideTariffAndUpgradingTest::RunTest(const FString&)
     {
         const auto* Mine=L.ById(MineId);
         TestTrue(TEXT("Phosphate deposit depletes at reserve cap and marks spoiled ground"),Mine&&Mine->Delivered>=420&&L.Spoiled.Num()>0);
+        TestTrue(TEXT("And stays shut"),!Mine->Online&&!G.Toggle(MineId)&&!L.ById(MineId)->Online);
     }
     FSim NoYard;TideKit::Rich(NoYard,733);
     TestTrue(TEXT("Shipyard lowers inter-island freight cost"),FeeWithYard<NoYard.FreightFee(40));
 
+    TestTrue(TEXT("Offers in old saves keep their meaning"),int(OfferStrike)==6&&int(OfferBank)==7);
     // 4. New Presidential Desk offers: currency swap & tariff negotiation
     FTIOffer Swap;Swap.Id=G.S.Next++;Swap.Kind=OfferSwap;Swap.Country=Norland;Swap.Money=800;Swap.Many=880;Swap.Due=G.S.Day+2;
     G.S.Economy.Offers.Add(Swap);

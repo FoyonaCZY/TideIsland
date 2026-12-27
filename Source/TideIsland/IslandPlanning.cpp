@@ -626,6 +626,7 @@ bool FSim::Toggle(int Id)
 {
     auto& L=Here();auto* B=L.ById(Id);
     if(!B||B->Owner||B->Hours>0||B->Protected||IsHome(B->Kind)||IsRoad(B->Kind)||B->Kind==Warehouse)return Fail(TEXT("无法停业"));
+    if(B->Kind==Phosphate&&!B->Online&&B->Delivered>=420*B->Level)return Fail(TEXT("矿脉已采空"));
     B->Online=!B->Online;
     Rebuild(L);Assign(L);Utilities(L);Schedule(L);
     Report(B->Online?TEXT("已开业"):TEXT("已停业"));return true;

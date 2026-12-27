@@ -31,9 +31,8 @@ int TaxYield(const FSim& G,int Tax)
     if(Tax==TaxCustoms)
     {
         if(S.Treasury.Consumed>0)return LeviesTonight(G).Customs;
-        const int Rate=TaxOf(G,TaxCustoms),Over=FMath::Max(0,Rate-25);
-        const double Keep=Over?FMath::Clamp(1.-Over*(.018-.0025*LevelOf(G,ServSafety)),.35,1.):1.;
-        Sum=FMath::RoundToInt32((S.History.Num()?S.History[0].Flow[Tide::Sales]/5:0)*Rate*.01*Keep);
+        const int Rate=TaxOf(G,TaxCustoms);
+        Sum=FMath::RoundToInt32((S.History.Num()?S.History[0].Flow[Tide::Sales]/5:0)*Rate*.01*CustomsKept(G,Rate));
     }
     return Sum;
 }
@@ -114,7 +113,7 @@ void BankTab(AHarborHUD& UI,double X,double Y)
     for(int I=0;I<3;++I)
     {
         const double A=X+214+I*122;
-        UI.Button(A,Y+573,114,43,TEXT("卖 ")+Dollars(Swaps[I]),TEXT("SwapDollars"),Swaps[I],0,Neutral,-1,Q.Reserves>=Swaps[I],TEXT("回笼 ")+Tens(AtHome(G,Swaps[I])));
+        UI.Button(A,Y+573,114,43,TEXT("卖 ")+Dollars(Swaps[I]),TEXT("SwapDollars"),Swaps[I],0,Neutral,-1,Q.Reserves>=Swaps[I],TEXT("回笼 ")+Tens(SellDollarsYield(G,Swaps[I])));
         const int Cost=BuyDollarsCost(G,Swaps[I]);const bool Able=Swaps[I]<=BuyMax&&S.Wallet>=Cost;
         UI.Button(A,Y+625,114,43,TEXT("买 ")+Dollars(Swaps[I]),TEXT("BuyDollars"),Swaps[I],0,Neutral,-1,Able,Swaps[I]>BuyMax?TEXT("今日市面可购 ")+Dollars(BuyMax):TEXT("支出 ")+Tens(Cost));
     }

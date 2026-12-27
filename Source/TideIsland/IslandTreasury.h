@@ -65,6 +65,8 @@ void EarnDollars(FSim& G,int Ledger,int Why,int Dollars);    // Surrender decide
 bool SpendDollars(FSim& G,int Why,int Dollars);              // false and nothing happens when there are not enough
 int Across(FSim& G,int Ledger,int Tens);                     // FSim::Change asks this first: moves the dollar part of a booking and says how much that was
 bool SwapDollars(FSim& G,int Dollars);                       // sells dollars for our money
+int SellDollarsYield(const FSim& G,int Dollars);             // tens of our money these dollars bring
+double CustomsKept(const FSim& G,int Tariff);                // share of the customs that is really paid, the rest is smuggled past
 int BuyDollarsLimit(const FSim& G);                          // tens of dollars the market can offer today
 int BuyDollarsCost(const FSim& G,int Dollars);               // tens of our money needed to buy these dollars
 bool BuyDollars(FSim& G,int Dollars);                        // buys dollars on the market with our money

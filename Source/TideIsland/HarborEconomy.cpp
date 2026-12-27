@@ -164,7 +164,7 @@ void Regime(AHarborHUD& UI,double X,double Y)
 }
 // ---- the desk
 struct FLine {FString Name,Value;uint32 Tint=Ink;};
-int OfferIcon(int Kind){static const int Icons_[CountOffers]={Globe,Handshake,Coin,Heart,Friends,Plane,Arrows,Container,Gear,Megaphone,Harbor::Bank};return Icons_[FMath::Clamp(Kind,0,CountOffers-1)];}
+int OfferIcon(int Kind){static const int Icons_[CountOffers]={Globe,Handshake,Coin,Heart,Friends,Plane,Megaphone,Harbor::Bank,Arrows,Container,Gear};return Icons_[FMath::Clamp(Kind,0,CountOffers-1)];}
 TArray<FLine> Terms(const FSim& G,const FTIOffer& Q)
 {
     TArray<FLine> Out;const auto& L=G.S.Lands[0];const auto* R=L.Person(Q.Person);const int C=FMath::Clamp(Q.Country,0,int(CountCountries)-1);

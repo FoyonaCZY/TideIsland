@@ -512,7 +512,7 @@ static void Bank(FSim& G)
 static bool Unlocked(const FSim& G,int K){return !G.Locked(K);}
 FString OfferTitle(const FTIOffer& Q)
 {
-    static const TCHAR* Titles[CountOffers]={TEXT("外资建设"),TEXT("担保贷款"),TEXT("收购国企"),TEXT("求助补贴"),TEXT("引进劳工"),TEXT("旅游包机"),TEXT("货币互换"),TEXT("关税磋商"),TEXT("技术合资"),TEXT("公务员罢工"),TEXT("银行求援")};
+    static const TCHAR* Titles[CountOffers]={TEXT("外资建设"),TEXT("担保贷款"),TEXT("收购国企"),TEXT("求助补贴"),TEXT("引进劳工"),TEXT("旅游包机"),TEXT("公务员罢工"),TEXT("银行求援"),TEXT("货币互换"),TEXT("关税磋商"),TEXT("技术合资")};
     return Titles[FMath::Clamp(Q.Kind,0,CountOffers-1)];
 }
 static void Propose(FSim& G)
@@ -534,7 +534,7 @@ static void Propose(FSim& G)
     const int Free=L.ImmigrantVacancy();int Posts=0;for(const auto& B:L.Places)Posts+=FMath::Max(0,B.JobSlots()-B.Jobs);
     for(int Try=0;Try<18;++Try)
     {
-        FTIOffer O;const int Kind=G.Roll(OfferStrike);if(Open(Kind)||Q.Entry==EntryNone&&(Kind==OfferBuilder||Kind==OfferLoan||Kind==OfferBuyout))continue;
+        FTIOffer O;int Kind=G.Roll(CountOffers-2);if(Kind>=OfferStrike)Kind+=2;if(Open(Kind)||Q.Entry==EntryNone&&(Kind==OfferBuilder||Kind==OfferLoan||Kind==OfferBuyout))continue;
         if(Kind==OfferBuilder&&S.Day>4)
         {
             static const int Wish[]={Kitchen,Cafe,Inn,OilMill,GiftShop,Bottler,DiveShop,Hotel,Offices,FishCannery,Overwater,SugarMill,Mall,CementWorks,DataCentre,Shipyard};

@@ -84,6 +84,7 @@ void FSim::Produce(FTILand& L,int H)
             else B.Status=TEXT("船坞作业中");
         }
     }
+    for(auto& B:L.Places)if(B.Kind==Phosphate&&B.Online&&B.Hours<=0&&B.Delivered>=420*B.Level){B.Online=false;B.Jobs=0;B.Status=TEXT("矿脉已采空");} // whoever buys it finds it empty
     // What is made travels to the warehouse first. A works that runs later in the day can only use what has arrived.
     for(auto& B:L.Places)
     {

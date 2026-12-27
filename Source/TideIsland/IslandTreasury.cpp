@@ -92,17 +92,22 @@ bool SetBudget(FSim& G,int Budget,int Percent)
     auto& B=G.S.Treasury.Budgets;if(!B.IsValidIndex(Budget))return false;
     B[Budget]=FMath::Clamp(Percent,50,150);++G.Revision;return true;
 }
+// How many tens of dollars move the course by a factor e. Buying and selling walk the same curve, so nobody gains by doing both.
+static double DealSize(const FSim& G){return FMath::Max(2000.,G.S.Population()*60.);}
+static void MoveCourse(FSim& G,int Dollars){auto& Q=G.S.Treasury;Q.Fair=FMath::Clamp(FMath::RoundToInt32(Q.Fair*FMath::Exp(Dollars/DealSize(G))),300,6000);if(!Q.Pegged)Q.Course=Q.Fair;}
+int SellDollarsYield(const FSim& G,int Dollars)
+{
+    const auto& Q=G.S.Treasury;const double Size=DealSize(G),Market=Q.Fair*.01*Size*(1.-FMath::Exp(-FMath::Max(0,Dollars)/Size));
+    return FMath::RoundToInt32(Q.Pegged?FMath::Min(Dollars*CourseOf(G),Market*1.03):Market); // at a peg the official course holds as long as the market nearly agrees
+}
 // Selling dollars fills the treasury, drains excess domestic liquidity, and defends or strengthens our own money.
 bool SwapDollars(FSim& G,int Dollars)
 {
     auto& Q=G.S.Treasury;if(Dollars<=0||Q.Reserves<Dollars)return G.Fail(TEXT("外汇不足"));
-    const int YuanIn=AtHome(G,Dollars);
+    const int YuanIn=SellDollarsYield(G,Dollars);
     MoveDollars(G,DollarSwap,-Dollars);G.Book(Swapped,YuanIn);
     const int Drawn=YuanIn*2/5,FromLoose=FMath::Min(Q.Loose,Drawn);Q.Loose-=FromLoose;Q.Sterilized=FMath::Min(25000,Q.Sterilized+(Drawn-FromLoose));
-    const double Impact=FMath::Min(.12,Dollars/double(FMath::Max(1500,G.S.Population()*60)));
-    if(!Q.Pegged)Q.Fair=Q.Course=FMath::Clamp(FMath::RoundToInt32(Q.Course*(1.-Impact)),300,4000);
-    else Q.Fair=FMath::Clamp(FMath::RoundToInt32(Q.Fair*(1.-Impact*.75)),300,6000);
-    ++G.Revision;return true;
+    MoveCourse(G,-Dollars);++G.Revision;return true;
 }
 static int MarketDepthDollars(const FSim& G)
 {
@@ -115,7 +120,8 @@ int BuyDollarsCost(const FSim& G,int Dollars)
 {
     const auto& Q=G.S.Treasury;const int Depth=MarketDepthDollars(G);
     const double Spread=(HasCentralBank(G)?1.03:1.06)+.08*FMath::Clamp(double(Q.BoughtToday+FMath::Max(0,Dollars))/Depth,0.,1.5);
-    return FMath::Max(1,FMath::RoundToInt32(FMath::Max(0,Dollars)*FMath::Max(Q.Course,Q.Fair)*.01*Spread));
+    const double Size=DealSize(G),Market=Q.Fair*.01*Size*(FMath::Exp(FMath::Max(0,Dollars)/Size)-1.);
+    return FMath::Max(1,FMath::CeilToInt32(FMath::Max(Dollars*CourseOf(G),Market)*Spread));
 }
 // Buying dollars replenishes reserves, injects domestic currency into the market, and weakens the exchange rate.
 bool BuyDollars(FSim& G,int Dollars)
@@ -125,9 +131,7 @@ bool BuyDollars(FSim& G,int Dollars)
     const int Cost=BuyDollarsCost(G,Dollars);if(!G.CanPay(Cost))return false;
     G.Book(Swapped,-Cost);MoveDollars(G,DollarSwap,Dollars);Q.BoughtToday+=Dollars;
     const int Unwind=FMath::Min(Q.Sterilized,Cost*2/5);Q.Sterilized-=Unwind;Q.Loose+=FMath::Max(0,Cost/2-Unwind/2);
-    const double Push=FMath::Min(.14,Dollars/double(FMath::Max(1400,G.S.Population()*55)));
-    Q.Fair=FMath::Clamp(FMath::RoundToInt32(Q.Fair*(1.+Push)),300,6000);
-    if(!Q.Pegged)Q.Course=Q.Fair;
+    MoveCourse(G,Dollars);
     G.Report(FString::Printf(TEXT("购汇 +$%s  −%s"),*Cash(Dollars*10),*Yuan(Cost)));
     ++G.Revision;return true;
 }
@@ -172,6 +176,11 @@ double Overheat(const FSim& G)
 }
 double RealWage(const FSim& G,const FTILand& L){(void)L;return G.S.Economy.Wage/180.*1000./FMath::Max(200,G.S.Treasury.Prices)*(1.-(TaxOf(G,TaxIncome)-10)*.01);}
 static bool Poor(const FTIPerson& R){return R.Balance<60||R.Age>=67;}
+double CustomsKept(const FSim& G,int Tariff)
+{
+    const double Guard=.5+.5*Covered(G,ServSafety);
+    return Tariff<=25?1.:FMath::Clamp(1.-.45*FMath::Square((Tariff-25)/25.)*(1.35-.55*Guard),.45,1.);
+}
 FLevies LeviesTonight(const FSim& G)
 {
     FLevies E;const auto& S=G.S;int Needy=0,Plants=0,Power=0,Demand=0;
@@ -179,8 +188,7 @@ FLevies LeviesTonight(const FSim& G)
     E.Fuel=Plants?FMath::CeilToInt32(Plants*8*FMath::Clamp(double(Demand)/FMath::Max(1,Power),.25,1.)):0; // barrels
     for(const auto& L:S.Lands)if(L.Owned)for(const auto& R:L.People)Needy+=Poor(R);
     const int Tariff=TaxOf(G,TaxCustoms);
-    const double Guard=.5+.5*Covered(G,ServSafety),Compliance=Tariff<=25?1.:FMath::Clamp(1.-.45*FMath::Square((Tariff-25)/25.)*(1.35-.55*Guard),.45,1.);
-    E.Customs=FMath::RoundToInt32(S.Treasury.Consumed*Tariff*Compliance/100.);
+    E.Customs=FMath::RoundToInt32(S.Treasury.Consumed*Tariff*CustomsKept(G,Tariff)/100.);
     E.Public=FMath::RoundToInt32((Needy*2.*BudgetOf(G,BudgetWelfare)*.01+(BudgetOf(G,BudgetTourism)-50)*.4)*S.Treasury.Prices*.001);
     for(int I=0;I<CountLaws;++I)if(LawOn(G,I))E.Laws+=LawCost(G,I);
     return E;
