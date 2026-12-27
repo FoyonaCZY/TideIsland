@@ -11,6 +11,7 @@
 #include "IslandTransit.h"
 #include "IslandTreasury.h"
 #include "IslandEconomics.h"
+#include "IslandHomes.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -30,7 +31,7 @@ struct FPresident
     int Count(int Kind)const{int N=0;for(const auto& B:G.Here().Places)N+=B.Kind==Kind;for(const auto& Z:G.Here().Zones)N+=Z.Want==Kind;return N;}
     int Idle()const{int N=0;for(const auto& R:G.Here().People)N+=R.Adult()&&!R.Work;return N;}
     int Open()const{int N=0;for(const auto& B:G.Here().Places)N+=B.Hours>0&&!B.Upgrade?Plans[B.Kind].Jobs:FMath::Max(0,B.JobSlots()-B.Jobs);return N;}
-    int Beds()const{const auto& L=G.Here();int N=0;for(const auto& B:L.Places)if(IsHome(B.Kind)){auto Copy=B;Copy.Hours=0;Copy.Online=true;N+=Copy.Capacity()-L.Occupants(B.Id);}return N;}
+    int Beds()const{const auto& L=G.Here();int N=0;for(const auto& B:L.Places)if(IsHome(B.Kind)&&!OwnHome(L,B)){auto Copy=B;Copy.Hours=0;Copy.Online=true;N+=FMath::Max(0,Copy.Capacity()-L.Occupants(B.Id)-L.FamilyReservations(B.Id));}return N;} // the beds a newcomer can have, as on the housing page
     // What stands already and what is being built.
     int Planned(int Now,std::initializer_list<TPair<int,int>> Gives)const{for(const auto& B:G.Here().Places)if(B.Hours>0&&!B.Upgrade)for(const auto& One:Gives)if(B.Kind==One.Key)Now+=One.Value;return Now;}
     static bool Loud(int K){return Plans[K].Group==3||K==Diesel||K==Recycle||K==Sewage||K==CargoPort||K==BoxYard||K==Airport;}
