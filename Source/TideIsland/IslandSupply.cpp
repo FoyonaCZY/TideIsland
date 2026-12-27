@@ -164,7 +164,7 @@ struct FSupplyModule final:FModule
     bool Valid(const FTISession& S)const override
     {
         if(S.Supply.Coming.Num()>400||(S.Supply.Floor.Num()&&S.Supply.Floor.Num()!=Islands*CountItems))return false;
-        for(const auto& Load:S.Supply.Coming)if(Load.Item<0||Load.Item>=GrainSeed||Load.Qty<1||Load.Qty>200||!S.Lands.IsValidIndex(Load.Island))return false;
+        for(const auto& Load:S.Supply.Coming)if(!Storable(Load.Item)||Load.Qty<1||Load.Qty>200||!S.Lands.IsValidIndex(Load.Island))return false;
         for(int Floor:S.Supply.Floor)if(Floor<0||Floor>60)return false;
         return true;
     }

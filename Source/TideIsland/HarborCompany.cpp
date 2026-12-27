@@ -130,25 +130,30 @@ void WholesaleScreen(AHarborHUD& UI)
 {
     auto& P=*UI.Captain;auto& G=P.Game;auto& S=G.S;auto& L=G.Here();
     double X,Y;UI.Frame(X,Y,1216,708,TEXT("批发"),Truck);{UI.Icon(Crate,X+196,Y+46,30);const double Q=UI.Txt(Ratio(L.StockTotal(),L.StockCap()),X+216,Y+47,18,Muted,0,0,1,true);UI.Icon(Coin,X+250+Q,Y+46,30);UI.Txt(Tens(S.Wallet),X+270+Q,Y+47,18,Muted,0,0,1,true);}
-    TArray<int> Items;for(int I=0;I<Tide::GrainSeed;++I)if(I!=Tide::Pearl)Items.Add(I);
+    TArray<int> Items;for(int I=0;I<Tide::CountItems;++I)if(Tide::Storable(I)&&I!=Tide::Pearl)Items.Add(I);
     if(!Items.Contains(P.Pick))P.Pick=Items[0];
-    // How much every shop on the island uses, so the shelf shows what is about to run out.
+    // How much every shop and works on the island uses, so the shelf shows what is about to run out.
     TMap<int,int> Users;
     for(const auto& Shop:S.Market.Shops)if(Shop.Island==S.Local)for(int Product:Shop.Menu)
         for(int Item:{Tide::Products[Product].ItemA,Tide::Products[Product].ItemB})if(Item>=0)++Users.FindOrAdd(Item);
+    for(const auto& B:L.Places)if(B.Ready())
+    {
+        for(int R=0;R<Tide::RecipeCount;++R)if(Tide::Recipes[R].Kind==B.Kind){++Users.FindOrAdd(Tide::Recipes[R].A);if(Tide::Recipes[R].B>=0)++Users.FindOrAdd(Tide::Recipes[R].B);}
+        if(B.Kind==Tide::Shipyard){++Users.FindOrAdd(Tide::SteelSheet);++Users.FindOrAdd(Tide::MachineParts);}
+    }
     for(int I=0;I<Items.Num();++I)
     {
-        const int Item=Items[I];const double A=X+24+(I%7)*112,U=Y+108+(I/7)*139;
-        const double Over=UI.Hover(A,U,104,130,TEXT("Select"),Item);
-        UI.Card(A,U,104,130,15,Over,P.Pick==Item);
-        UI.Good(Item,A+52,U+43-Over*2,62);
-        UI.Txt(Tide::Goods[Item].Label,A+52,U+88,15,Ink,1,96,1,true);
+        const int Item=Items[I];const double A=X+24+(I%7)*112,U=Y+104+(I/7)*110;
+        const double Over=UI.Hover(A,U,104,102,TEXT("Select"),Item);
+        UI.Card(A,U,104,102,15,Over,P.Pick==Item);
+        UI.Good(Item,A+52,U+34-Over*2,50);
+        UI.Txt(Tide::Goods[Item].Label,A+52,U+70,14,Ink,1,96,1,true);
         const int Stock=L.Stocks[Item],Coming=Tide::OnTheWay(G,S.Local,Item);
-        UI.Txt(N(Stock)+(Coming?TEXT(" + ")+N(Coming):FString()),A+52,U+111,14.5,Users.Contains(Item)&&Stock<3?Red:Muted,1,94,1,Users.Contains(Item)&&Stock<3);
-        if(Tide::FloorOf(G,S.Local,Item)){UI.Dot(A+90,U+15,9,Leaf);UI.Icon(Turn,A+90,U+15,13);}
-        else if(Users.Contains(Item)&&Stock<3)UI.Dot(A+90,U+15,5,Coral);
+        UI.Txt(N(Stock)+(Coming?TEXT(" + ")+N(Coming):FString()),A+52,U+89,13.5,Users.Contains(Item)&&Stock<3?Red:Muted,1,94,1,Users.Contains(Item)&&Stock<3);
+        if(Tide::FloorOf(G,S.Local,Item)){UI.Dot(A+90,U+14,9,Leaf);UI.Icon(Turn,A+90,U+14,13);}
+        else if(Users.Contains(Item)&&Stock<3)UI.Dot(A+90,U+14,5,Coral);
     }
-    const double B=X+24,Below=Y+670;
+    const double B=X+24,Below=Y+674;
     UI.Dot(B+8,Below,5,Coral);UI.Txt(TEXT("短缺"),B+20,Below,14.5,Muted);
     UI.Icon(Turn,B+98,Below,16);UI.Txt(TEXT("自动补货"),B+112,Below,14.5,Muted);
     // The chosen item
@@ -161,6 +166,9 @@ void WholesaleScreen(AHarborHUD& UI)
     FString Uses;
     for(int Product=0;Product<Tide::ProductCount;++Product)if(Tide::Products[Product].ItemA==Item||Tide::Products[Product].ItemB==Item)
         if(!Uses.Contains(Tide::Products[Product].Label))Uses+=(Uses.IsEmpty()?TEXT(""):TEXT("、"))+FString(Tide::Products[Product].Label);
+    for(int Rec=0;Rec<Tide::RecipeCount;++Rec)if(Tide::Recipes[Rec].A==Item||Tide::Recipes[Rec].B==Item)
+        if(!Uses.Contains(Tide::Plans[Tide::Recipes[Rec].Kind].Label))Uses+=(Uses.IsEmpty()?TEXT(""):TEXT("、"))+FString(Tide::Plans[Tide::Recipes[Rec].Kind].Label);
+    if(Item==Tide::SteelSheet||Item==Tide::MachineParts)Uses+=(Uses.IsEmpty()?TEXT(""):TEXT("、"))+FString(Tide::Plans[Tide::Shipyard].Label);
     if(!Uses.IsEmpty())UI.Lines(Uses,R+20,Y+254,15.5,332,Muted,1.4,2);
     UI.Txt(TEXT("数量"),R+20,Y+318,17,Ink,0,0,1,true);
     UI.Stepper(R+110,Y+300,236,N(int(Q)),TEXT("Quantity"),0,1);

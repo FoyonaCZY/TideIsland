@@ -30,12 +30,42 @@ double Jobless(const FSim& G)
     int Hands=0,Idle=0;for(const auto& L:G.S.Lands)if(L.Owned)for(const auto& R:L.People)if(R.Adult()&&!R.Sick){++Hands;Idle+=!R.Work;}
     return Hands?double(Idle)/Hands:0.;
 }
+bool HasCentralBank(const FSim& G)
+{
+    for(const auto& L:G.S.Lands)if(L.Owned)for(const auto& B:L.Places)if(B.Kind==CentralBank&&B.Ready()&&B.Jobs>0)return true;
+    return false;
+}
+double RealRate(const FSim& G)
+{
+    return G.S.Treasury.Rate-FMath::Clamp(Inflation(G,28)*100.,-8.,25.);
+}
 double FarmGate(const FSim& G,int Item)
 {
     return Exports(Item)?WorldPrice(G,Item)*.1*CourseOf(G)*.82:Goods[FMath::Clamp(Item,0,CountItems-1)].Price*.85*G.S.Treasury.Prices*.001;
 }
+int BestCropFor(const FSim& G,const FTILand& L,int Kind,int Day,int Air)
+{
+    int Best=Grain;double Top=-1.e9;
+    for(int C=0;C<6;++C)
+    {
+        int Need=0;for(const auto& U:UsersOf(G,L,C))if(U.Here&&(U.Who==EUser::Recipe||U.Who==EUser::Counter))Need+=U.Qty*2;
+        const double ShortBonus=L.Stocks.IsValidIndex(C)&&L.Stocks[C]<Need?1.18:1.;
+        const double Value=FarmYield(G,L,Kind,C,Day,Air)*FarmGate(G,C)*ShortBonus-Goods[GrainSeed+C].Price*2.*G.S.Treasury.Prices*.001;
+        if(Value>Top){Top=Value;Best=C;}
+    }
+    return Best;
+}
 int StepCap(const FSim& G){return G.S.Economy.Cap==0?4:G.S.Economy.Cap==1?2:0;}
-double LoanRate(const FSim& G){return (G.S.Treasury.Rate+2)/1400.;}
+static int StaffedBanks(const FSim& G)
+{
+    int Sum=0;for(const auto& L:G.S.Lands)if(L.Owned)for(const auto& B:L.Places)if(B.Kind==BankHouse&&B.Ready()&&B.Jobs>0)Sum+=B.Level;
+    return Sum;
+}
+double LoanRate(const FSim& G)
+{
+    const double Spread=FMath::Max(1.0,2.5-.5*FMath::Min(3,StaffedBanks(G)));
+    return (G.S.Treasury.Rate+Spread)/1400.;
+}
 int Deposits(const FSim& G)
 {
     int Sum=0;for(const auto& L:G.S.Lands)if(L.Owned)for(const auto& R:L.People)Sum+=R.Balance;
@@ -68,6 +98,28 @@ FTakings TakingsOf(const FSim& G,const FTILand& L,int K,int Level,double Wages,b
     // A tariff covers wages, upkeep and in two months the house itself, as long as people need what is on offer
     FTakings T;const auto& Q=G.S.Services;const double Keep=KeepOf(G,K,Level),Full=(Wages+Keep)*1.08+CostNow(G,K)*Level/60.;const int Serve=ServiceOf(K);
     if(K==Warehouse){T.State=Full;return T;}
+    if(K==Offices)
+    {
+        const double Net=Planned?FMath::Max(.5,Covered(G,ServNet)):FMath::Max(.18,Covered(G,ServNet));
+        T.Abroad=(Wages*1.32+Keep+18.*Level*G.S.Treasury.Prices*.001)*(.35+.85*Net)*DigitalFactor(G);
+        T.Folk=Wages*.22;return T;
+    }
+    if(K==DataCentre)
+    {
+        const bool Powered=Planned||L.Power>=L.Demand,Online=Planned||(!G.S.Transit.CableCut&&Covered(G,ServNet)>.22);
+        if(Powered&&Online)T.Abroad=(Full*1.12+28.*Level*G.S.Treasury.Prices*.001)*(.55+.55*FMath::Max(Planned?.6:0.,Covered(G,ServNet)))*DigitalFactor(G);
+        return T;
+    }
+    if(K==Shipyard)
+    {
+        if(Planned||L.Power>=L.Demand)T.Abroad=Full*1.14*CargoFactor(G);
+        return T;
+    }
+    if(K==BankHouse)
+    {
+        T.Folk=(Wages*1.12+Keep)*FMath::Clamp(.45+Lent(G)/1400.,.45,1.35);
+        return T;
+    }
     if(Serve>=0&&Serve!=ServHomes)
     {
         const bool Now=Serve==ServPower||Serve==ServWater;const double Need=Now?(Serve==ServPower?L.Demand:L.Used):Q.Demand.IsValidIndex(Serve)?Q.Demand[Serve]:0,Have=Now?(Serve==ServPower?L.Power:L.Capacity):Q.Supply.IsValidIndex(Serve)?Q.Supply[Serve]:0;
@@ -114,11 +166,21 @@ FProspect Prospect(const FSim& G,const FTILand& L,int K,FIntPoint Cell)
     }
     else if(Makes(K))
     {
-        FTIPlace B;B.Id=-1;B.Kind=K;B.Cell=Cell;B.Jobs=Plans[K].Jobs;B.Crop=Grain;const auto Run=PlanRun(G,L,B);
+        FTIPlace B;B.Id=-1;B.Kind=K;B.Cell=Cell;B.Owner=-1;B.Jobs=Plans[K].Jobs;
+        B.Crop=(K==Farm||K==Greenhouse)?BestCropFor(G,L,K,S.Day,S.Weather):Grain;
+        const auto Run=PlanRun(G,L,B);
         if(Run.Hold!=EHold::None&&Run.Hold!=EHold::Wind&&Run.Hold!=EHold::Power)return R;
-        double In=0;if(Run.Recipe>=0){const auto& Q=Recipes[Run.Recipe];In=FarmGate(G,Q.A)*Q.NA*Run.Runs+(Q.B>=0?FarmGate(G,Q.B)*Q.NB*Run.Runs:0);}
-        R.Profit=FMath::Max(1,Run.Runs)*Run.Each*FarmGate(G,Run.Item)-In-Run.Fee*Run.Runs-Pay-KeepOf(G,K);
+        double In=Run.Ordered>0?AtHome(G,Run.Ordered):0.;
+        if(Run.Recipe>=0)
+        {
+            const auto& Q=Recipes[Run.Recipe];
+            for(auto [Item,Each]:{TPair<int,int>(Q.A,Q.NA),TPair<int,int>(Q.B,Q.NB)})if(Item>=0)
+                In+=FMath::Min(L.Stocks[Item],Each*Run.Runs)*FarmGate(G,Item);
+        }
+        const double FxFriction=Exports(Run.Item)&&S.Treasury.Surrender>75?1.-(S.Treasury.Surrender-75)*.004:1.;
+        R.Profit=FMath::Max(1,Run.Runs)*Run.Each*FarmGate(G,Run.Item)*FxFriction-In-Run.Fee*Run.Runs-Pay-KeepOf(G,K);
     }
+    else if(K==Offices||K==DataCentre||K==Shipyard||K==BankHouse)R.Profit=TakingsOf(G,L,K,1,Pay,true).Sum()-Pay-KeepOf(G,K);
     else if(Business_(K)&&ServiceOf(K)<0)R.Profit=Pay*.35-KeepOf(G,K);
     else R.Profit=TakingsOf(G,L,K,1,Pay,true).Sum()-Pay-KeepOf(G,K);
     R.Profit-=L.Value(Cell)*TaxOf(G,TaxHouse)*.0034*Level;
@@ -130,7 +192,8 @@ FProspect Prospect(const FSim& G,const FTILand& L,int K,FIntPoint Cell)
 }
 double Patience(const FSim& G,const FTILand& L,int Kind)
 {
-    return (Kind>=0&&IsHome(Kind)?1.7:1.)*FMath::Clamp(52.+(5-G.S.Treasury.Rate)*4.+(L.Happy()-60)*.4+FMath::Min(3,L.Total(BankHouse))*4.,8.,110.);
+    const double RealBorrow=FMath::Clamp(RealRate(G),-4.,18.);
+    return (Kind>=0&&IsHome(Kind)?1.7:1.)*FMath::Clamp(52.+(5.-G.S.Treasury.Rate)*3.2+(4.-RealBorrow)*1.1+(L.Happy()-60)*.4+FMath::Min(3,L.Total(BankHouse))*5.,8.,115.);
 }
 void Earn(FSim& G,int Place,int Tens){if(auto* F=FirmAt(G.S,Place))F->Sold+=Tens;}
 void Spend(FSim& G,int Place,int Tens){if(auto* F=FirmAt(G.S,Place))F->Used+=Tens;}
@@ -265,25 +328,43 @@ static bool Finance(FSim& G,FTILand& L,int Cost,int& Owner,int& Loan,int& Abroad
 }
 void Enterprise(FSim& G,FTILand& L)
 {
-    static const TArray<int> Lists[5]={{},{Home,Apt,Villa,HighRise},{CoconutGrove,Farm,CaneField,Orchard,VanillaFarm,Greenhouse},{Market,Bakery,Cafe,JuiceBar,Kitchen,GiftShop,Barbecue,OilMill,Bottler,SugarMill,Offices},{Camp,Inn,JuiceBar,GiftShop,Barbecue,SurfShop,DiveShop}};
-    struct FPlan {int Zone=-1,Place=0,Kind=0;FProspect P;};
+    static const TArray<int> Lists[5]={
+        {},
+        {Home,Apt,Villa,HighRise},
+        {CoconutGrove,Farm,CaneField,Orchard,VanillaFarm,Greenhouse,Coop,Ranch,Hive},
+        {Market,Bazaar,Bakery,Cafe,JuiceBar,Kitchen,GiftShop,Barbecue,OilMill,Bottler,SugarMill,Workshop,Loom,Mill,Creamery,Cannery,ParcelStation,Offices,Mall,FishCannery},
+        {Camp,Inn,JuiceBar,GiftShop,Barbecue,SurfShop,DiveShop,Beach,Cinema,Hotel}};
+    struct FPlan {int Zone=-1,Place=0,Kind=0,Turn=0;FProspect P;};
     auto& S=G.S;if(S.Economy.Entry==EntryNone)return;TArray<FPlan> Plans_;const double Wait=Patience(G,L);TMap<int,FProspect> Known;const int Was=S.Local;S.Local=L.Id;
     for(const auto& B:L.Places)if(B.Owner==Vacant){FPlan N;N.Place=B.Id;N.Kind=B.Kind;N.P=Prospect(G,L,B.Kind,B.Cell);N.P.Cost=N.P.Cost*4/10;if(N.P.Days()<Wait)Plans_.Add(N);}
     for(int I=0;I<L.Zones.Num();++I)
     {
-        auto& Z=L.Zones[I];if(!Z.Kind||S.Economy.Entry==EntryLots&&Z.Want<0||L.At(Z.Cell)||L.Node(Z.Cell)&&Z.Want<0)continue;
+        auto& Z=L.Zones[I];const auto* Node=L.Node(Z.Cell);
+        if(!Z.Kind||S.Economy.Entry==EntryLots&&Z.Want<0||L.At(Z.Cell)||(Node&&(Node->Kind==Vista||Node->Kind==Pool)&&Z.Want<0))continue;
         bool Linked=Z.Want>=0;for(const auto& O:Cardinal)Linked|=G.Maps[L.Id].Linked(Z.Cell+O);if(!Linked)continue;
-        FPlan N;N.Zone=I;N.Kind=Z.Want;
+        FPlan N;N.Zone=I;N.Kind=Z.Want;N.Turn=Z.Turn;
         if(Z.Want>=0)N.P=Prospect(G,L,Z.Want,Z.Cell);
-        else for(int K:Lists[FMath::Clamp(Z.Kind,0,4)])if(!G.Locked(K)&&!Large(K))
+        else for(int K:Lists[FMath::Clamp(Z.Kind,0,4)])if(!G.Locked(K))
         {
-            // On a zone it hardly matters which cell, so each kind is worked out once.
-            const auto& P=Known.Contains(K)?Known[K]:Known.Add(K,Prospect(G,L,K,Z.Cell));if(N.Kind<0||P.Days()<N.P.Days()){N.Kind=K;N.P=P;}
+            int FitTurn=Z.Turn;
+            if(Large(K))
+            {
+                bool FitsZone=false;
+                for(int T=0;T<4&&!FitsZone;++T)
+                {
+                    FCells Lot;CellsOf(K,Z.Cell,T,Lot);bool AllZoned=true;
+                    for(const FIntPoint& C:Lot)AllZoned&=L.Zones.ContainsByPredicate([&](const auto& Oz){return Oz.Cell==C&&Oz.Kind==Z.Kind&&Oz.Want<0;})&&!L.At(C);
+                    if(AllZoned&&G.Quote(K,Z.Cell,true,T).Issue.IsEmpty()){FitTurn=T;FitsZone=true;}
+                }
+                if(!FitsZone)continue;
+            }
+            const auto& P=Known.Contains(K)?Known[K]:Known.Add(K,Prospect(G,L,K,Z.Cell));
+            if(N.Kind<0||P.Days()<N.P.Days()){N.Kind=K;N.P=P;N.Turn=FitTurn;}
         }
         Z.Days=FMath::Clamp(FMath::RoundToInt32(N.P.Days()),0,999);if(N.Kind>=0&&N.P.Days()<Patience(G,L,N.Kind)*(Z.Want>=0?1.25:1.))Plans_.Add(N);
     }
     Plans_.Sort([](const FPlan& A,const FPlan& B){return A.P.Days()<B.P.Days();});
-    int Left=1+L.People.Num()/25;TSet<int> Tried;TArray<FIntPoint> Used;
+    int Left=1+L.People.Num()/25;TSet<int> Tried;TSet<FIntPoint> Used;
     for(const auto& N:Plans_)
     {
         if(Left<=0)break;if(Tried.Contains(N.Kind)||G.Roll(100)>=int(35+65*FMath::Clamp(1.-N.P.Days()/Patience(G,L,N.Kind),0.,1.)))continue;
@@ -295,11 +376,15 @@ void Enterprise(FSim& G,FTILand& L)
         }
         else
         {
-            const auto Z=L.Zones[N.Zone];int Turn=Z.Turn;
-            if(Z.Want<0)for(int T=0;T<4;++T)if(const auto* Next=L.At(Z.Cell+QuarterTurn({-1,0},T));Next&&IsRoad(Next->Kind)){Turn=T;break;}
+            const auto Z=L.Zones[N.Zone];if(Used.Contains(Z.Cell))continue;
+            int Turn=N.Turn;
+            if(Z.Want<0&&!Large(N.Kind))for(int T=0;T<4;++T)if(const auto* Next=L.At(Z.Cell+QuarterTurn({-1,0},T));Next&&IsRoad(Next->Kind)){Turn=T;break;}
             if(!G.Quote(N.Kind,Z.Cell,true,Turn).Issue.IsEmpty()||!Finance(G,L,N.P.Cost,Owner,Loan,Abroad))continue;
             const auto Bill=CostOf(G,N.Kind,Plans[N.Kind].Cost);if(Bill.Dollars)MoveDollars(G,DollarBuild,-Bill.Dollars);S.Economy.Works+=Bill.Yuan*7/10;
-            auto* B=G.Raise(L,N.Kind,Z.Cell,Z.Style,Turn);Found(G,L,*B,Owner,15,Loan);Used.Add(Z.Cell);
+            auto* B=G.Raise(L,N.Kind,Z.Cell,Z.Style,Turn);
+            if(B&&(B->Kind==Farm||B->Kind==Greenhouse))B->Crop=BestCropFor(G,L,B->Kind,S.Day,S.Weather);
+            Found(G,L,*B,Owner,15,Loan);
+            FCells Lot;CellsOf(N.Kind,Z.Cell,Turn,Lot);for(const FIntPoint& C:Lot)Used.Add(C);
         }
         auto& F=N.Place?*FirmAt(S,N.Place):S.Economy.Firms.Last();F.Country=Abroad;const auto* B=L.ById(F.Place);++S.Economy.Opened;--Left;if(!IsHome(N.Kind)||HomesTaken(L)<.95)Tried.Add(N.Kind);
         G.Log(FString::Printf(TEXT("%s投资  %s"),OwnerName(G,L,*B),Plans[N.Kind].Label),true);G.Emit(EHappen::FirmOpened,N.Kind,Loan,B->Id,B->Cell,L.Id);
@@ -324,18 +409,24 @@ void Blame(FSim& G,int Push,double Part){KeepWhy(G);G.S.Economy.Why[G.S.Day%Push
 double PriceDrift(FSim& G,double Money)
 {
     auto& S=G.S;auto& Q=S.Economy;KeepWhy(G);
+    const double Anchor=HasCentralBank(G)?.82:1.;
     // A dearer or cheaper dollar reaches the shelves within a week, whoever moved it: the market, a broken peg or the treasury selling dollars.
     const auto& Old=S.Treasury.CourseLog;const double Course=FMath::Clamp(double(S.Treasury.Course)/FMath::Max(1,Old.Num()>6?Old[6]:FTITreasury().Course)-1.,-.4,1.)/7.;
     auto Moved=[](const TArray<int32>& Log){return Log.Num()>7?FMath::Clamp(double(Log[0])/FMath::Max(1,Log[7])-1.,-.2,.4)/7.:0.;};
     int Steps=0,Shops=0;for(const auto& Shop:S.Market.Shops)if(const auto* B=S.Lands[Shop.Island].ById(Shop.Place);B&&B->Private()&&B->Ready()){Steps+=Shop.Step-2;++Shops;}
+    const double RealOutput=FMath::Max(400.,double(FMath::Max(Q.Output,S.Today.Made/2))*20.);
     double Push[CountPushes]={};
-    Push[PushWages]=Moved(Q.WageLog)*.34;Push[PushRent]=Moved(Q.RentLog)*.12;Push[PushMoney]=Money+FMath::Clamp(Deposits(G)/FMath::Max(400.,Q.Output*22.)-1.,0.,3.)*.0008; // more money than there is to buy
+    Push[PushWages]=Moved(Q.WageLog)*.34*Anchor;
+    Push[PushRent]=Moved(Q.RentLog)*.12*Anchor;
+    Push[PushMoney]=(Money+FMath::Clamp(Deposits(G)/RealOutput-1.,0.,3.)*.0008)*Anchor; // more money than there is to buy
     Push[PushAbroad]=Course*.3+(WorldFactor(G,Fuel)-1.)*.0014+(CargoFactor(G)-1.)*.0014;
-    Push[PushDemand]=(Shops>2?double(Steps)/Shops*.0011:0.)+Overheat(G)*.0005;Push[PushRate]=(5-S.Treasury.Rate)*.00018;
+    Push[PushDemand]=((Shops>2?double(Steps)/Shops*.0011:0.)+Overheat(G)*.0005)*Anchor;
+    Push[PushRate]=((5-S.Treasury.Rate)*.00018+FMath::Clamp(-RealRate(G)-2.,0.,12.)*.00009)*Anchor;
     // Price control hides most of it, and it all comes back once the control is lifted
     if(double Up=0;[&]{for(double V:Push)Up+=V;return Q.Cap&&Up>0;}()){const double Held=Up*(Q.Cap==1?.55:.85);for(double& V:Push)V-=Held*V/Up;Q.Pent=FMath::Min(900000,Q.Pent+FMath::RoundToInt32(Held*1000000.));}
     else if(!Q.Cap&&Q.Pent>0){const int Out=FMath::Max(1,Q.Pent/8);Q.Pent-=Out;Push[PushDemand]+=Out*.000001;}
-    double Sum=0;for(int I=0;I<CountPushes;++I){Sum+=Push[I];Blame(G,I,Push[I]);Q.Why[(S.Day+1)%PushDays*CountPushes+I]=0;}
+    const double Compound=FMath::Clamp(1.+.7*Inflation(G,28),.8,1.45);
+    double Sum=0;for(int I=0;I<CountPushes;++I){Sum+=Push[I];Blame(G,I,Push[I]*Compound);Q.Why[(S.Day+1)%PushDays*CountPushes+I]=0;}
     return Sum;
 }
 // ---- how much of it all the state runs
@@ -346,9 +437,7 @@ double StateShare(const FSim& G)
 }
 double Drive(const FSim& G)
 {
-    static uint32 Key=0;static double Value=1.;const uint32 Now=HashCombine(HashCombine(GetTypeHash(G.S.Day),GetTypeHash(G.Revision)),HashCombine(GetTypeHash(G.S.Seed),GetTypeHash(G.S.Lands[0].People.Num())))|1u;
-    if(Now!=Key){Key=Now;Value=1.-.31*FMath::Clamp((StateShare(G)-.7)/.3,0.,1.);/* 31%: Design/EconomySources.md */}
-    return Value;
+    return 1.-.31*FMath::Clamp((StateShare(G)-.7)/.3,0.,1.); /* 31%: Design/EconomySources.md */
 }
 void SetEntry(FSim& G,int Entry){auto& Q=G.S.Economy;Q.Entry=FMath::Clamp(Entry,0,int(EntryNone));if(Q.Entry==EntryNone)Q.Offers.RemoveAll([](const auto& O){return O.Kind==OfferBuilder||O.Kind==OfferLoan||O.Kind==OfferBuyout;});++G.Revision;}
 void SetCap(FSim& G,int Cap){G.S.Economy.Cap=FMath::Clamp(Cap,0,2);const int Most=StepCap(G);for(auto& Shop:G.S.Market.Shops)Shop.Step=FMath::Min(Shop.Step,Most);++G.Revision;}
@@ -391,16 +480,31 @@ bool SetHold(FSim& G,int Percent){G.S.Economy.Hold=FMath::Clamp(Percent,5,60);++
 static int Sound(const FSim& G){return FMath::Max(60,Lent(G)/7+Deposits(G)/50);} // what a bank of this size should own itself
 static void Bank(FSim& G)
 {
-    auto& S=G.S;auto& Q=S.Economy;const int In=Deposits(G),Good=Sound(G);Q.Capital+=FMath::RoundToInt32(In*S.Treasury.Rate*.00006);
-    Q.Capital=FMath::Clamp(Q.Capital,-In,FMath::Max(200,Lent(G)/3+In/20));
+    auto& S=G.S;auto& Q=S.Economy;const int In=Deposits(G),Good=Sound(G),Branches=StaffedBanks(G);
+    Q.Capital+=FMath::RoundToInt32(In*S.Treasury.Rate*.00006)+Branches*3;
+    // When commercial banks operate and real interest rates are positive, savers earn modest deposit interest.
+    if(Branches>0&&S.Treasury.Rate>=4&&Q.Shut<S.Day&&Q.Capital>Good&&S.Day%3==0)
+    {
+        int PaidOut=0;const int Cap=FMath::Max(0,(Q.Capital-Good)/2);
+        for(auto& L:S.Lands)if(L.Owned)for(auto& R:L.People)if(R.Adult()&&R.Balance>=120&&PaidOut<Cap)
+        {
+            const int Yield=FMath::Clamp(FMath::RoundToInt32(R.Balance*S.Treasury.Rate*.0006),1,6);
+            R.Balance+=Yield;PaidOut+=Yield;
+        }
+        Q.Capital-=PaidOut;
+    }
+    Q.Capital=FMath::Clamp(Q.Capital,-In,FMath::Max(200,Lent(G)/3+In/20+Branches*80));
     if(Q.Shut>=S.Day)return;
-    const int Aim=FMath::Clamp(80-FMath::RoundToInt32(110.*FMath::Clamp(double(Good-Q.Capital)/Good-.55,0.,1.2))-FMath::RoundToInt32(FMath::Clamp(Inflation(G)-.08,0.,.5)*120),0,90),Was=Q.Trust;
+    const double Buffer=(Q.Hold-20)*.25+FMath::Min(3,Branches)*2.5+(HasCentralBank(G)?4.:0.);
+    const double NegReal=FMath::Clamp(-RealRate(G)-3.,0.,12.)*1.2;
+    const int Aim=FMath::Clamp(FMath::RoundToInt32(80.+Buffer-110.*FMath::Clamp(double(Good-Q.Capital)/Good-.55,0.,1.2)-FMath::Clamp(Inflation(G)-.08,0.,.5)*120.-NegReal),0,94),Was=Q.Trust;
     Q.Trust+=FMath::Clamp(Aim-Q.Trust,-6,5);
     if(Q.Trust<40&&Was>=40){G.Log(TEXT("储户排队提款，银行暂停放贷"),true);G.Emit(EHappen::BankRun,-1,Q.Trust);}
     if(Q.Trust>12)return;
     // It is over. What is not in the vault is gone.
-    int Lost=0;for(auto& L:S.Lands)for(auto& R:L.People){const int Cut=R.Balance*3/10;R.Balance-=Cut;Lost+=Cut;R.Mood=FMath::Max(5,R.Mood-14);}
-    for(auto& F:Q.Firms)if(F.Cash>0)F.Cash-=F.Cash*3/10;
+    const int LossShare=FMath::Clamp(35-Q.Hold/2,12,35);
+    int Lost=0;for(auto& L:S.Lands)for(auto& R:L.People){const int Cut=R.Balance*LossShare/100;R.Balance-=Cut;Lost+=Cut;R.Mood=FMath::Max(5,R.Mood-14);}
+    for(auto& F:Q.Firms)if(F.Cash>0)F.Cash-=F.Cash*LossShare/100;
     Q.Shut=S.Day+7;Q.Trust=55;Q.Capital=Good/2;for(int I=0;I<CountFactions;++I)Sway(G,I,-9);
     G.Log(FString::Printf(TEXT("银行破产，国民存款损失 %s"),*Yuan(Lost)),true);G.Emit(EHappen::BankFailed,-1,Lost);
 }
@@ -408,7 +512,7 @@ static void Bank(FSim& G)
 static bool Unlocked(const FSim& G,int K){return !G.Locked(K);}
 FString OfferTitle(const FTIOffer& Q)
 {
-    static const TCHAR* Titles[CountOffers]={TEXT("外资建设"),TEXT("担保贷款"),TEXT("收购国企"),TEXT("求助补贴"),TEXT("引进劳工"),TEXT("旅游包机"),TEXT("公务员罢工"),TEXT("银行求援")};
+    static const TCHAR* Titles[CountOffers]={TEXT("外资建设"),TEXT("担保贷款"),TEXT("收购国企"),TEXT("求助补贴"),TEXT("引进劳工"),TEXT("旅游包机"),TEXT("货币互换"),TEXT("关税磋商"),TEXT("技术合资"),TEXT("公务员罢工"),TEXT("银行求援")};
     return Titles[FMath::Clamp(Q.Kind,0,CountOffers-1)];
 }
 static void Propose(FSim& G)
@@ -416,14 +520,19 @@ static void Propose(FSim& G)
     auto& S=G.S;auto& Q=S.Economy;auto& L=S.Lands[0];Q.Offers.RemoveAll([&](const auto& O){return O.Due<S.Day;});
     auto Open=[&](int Kind){return Q.Offers.ContainsByPredicate([Kind](const auto& O){return O.Kind==Kind;});};
     auto Put=[&](FTIOffer O,int Kind,int Days){O.Id=S.Next++;O.Kind=Kind;O.Due=S.Day+Days;Q.Offers.Add(O);G.Emit(EHappen::OfferCame,Kind,O.Money,O.Id);};
-    // Two that do not wait their turn
+    // Urgent stabilization proposals do not wait their turn
     if(Q.Trust<40&&Q.Shut<S.Day&&!Open(OfferBank)){FTIOffer O;O.Money=FMath::Max(80,Sound(G)-Q.Capital);Put(O,OfferBank,2);}
+    if(S.Day>5&&S.Treasury.Reserves<180&&S.Treasury.SwapDebt==0&&!Open(OfferSwap)&&Q.Offers.Num()<4)
+    {
+        int Partner=-1,Best=-10;for(int C=0;C<CountCountries;++C)if(BondWith(G,C)>Best){Best=BondWith(G,C);Partner=C;}
+        if(Partner>=0){FTIOffer O;O.Country=Partner;O.Money=1200;O.Many=1320;Put(O,OfferSwap,2);}
+    }
     const int Asked=FMath::RoundToInt32(Q.Wage*.1);
     if(S.Day>14&&L.Salary*100<Asked*78&&Q.Strike<S.Day&&!Open(OfferStrike)&&G.Roll(100)<30){FTIOffer O;O.Many=Asked;Put(O,OfferStrike,1);}
     if(S.Day<Q.NextOffer||Q.Offers.Num()>=3||S.Economy.Grant.Id)return;
     Q.NextOffer=S.Day+1+G.Roll(2);
     const int Free=L.ImmigrantVacancy();int Posts=0;for(const auto& B:L.Places)Posts+=FMath::Max(0,B.JobSlots()-B.Jobs);
-    for(int Try=0;Try<16;++Try)
+    for(int Try=0;Try<18;++Try)
     {
         FTIOffer O;const int Kind=G.Roll(OfferStrike);if(Open(Kind)||Q.Entry==EntryNone&&(Kind==OfferBuilder||Kind==OfferLoan||Kind==OfferBuyout))continue;
         if(Kind==OfferBuilder&&S.Day>4)
@@ -451,6 +560,26 @@ static void Propose(FSim& G)
         }
         if(Kind==OfferWorkers&&Posts>3&&Free>2){O.Many=FMath::Min3(Free,Posts,8+L.People.Num()/20);O.Country=G.Roll(CountCountries);Put(O,Kind,3);return;}
         if(Kind==OfferCharter&&S.TotalVisitors>0&&S.Day>10&&Q.Charter<S.Day){O.Country=G.Roll(CountCountries);O.Many=10+G.Roll(10)+L.People.Num()/8;O.Money=O.Many*(3+G.Roll(3));Put(O,Kind,3);return;}
+        if(Kind==OfferSwap&&S.Day>8&&S.Treasury.Reserves<380&&S.Treasury.SwapDebt==0)
+        {
+            O.Country=G.Roll(CountCountries);if(BondWith(G,O.Country)<-5)continue;
+            O.Money=1000;O.Many=1100;Put(O,Kind,3);return;
+        }
+        if(Kind==OfferTariff&&S.Day>8&&TaxOf(G,TaxCustoms)>=24&&!LawOn(G,LawFreePort))
+        {
+            O.Country=G.Roll(CountCountries);if(BondWith(G,O.Country)<-35)continue;
+            int TopItem=Coconuts,TopStock=0;
+            for(int I=0;I<CountItems;++I)if(Exports(I)&&L.Stocks[I]+S.Trade.Gone[I]>TopStock){TopStock=L.Stocks[I]+S.Trade.Gone[I];TopItem=I;}
+            O.Place=TopItem;O.Many=FMath::Min(15,TaxOf(G,TaxCustoms)-10);O.Money=350+G.Roll(300);Put(O,Kind,3);return;
+        }
+        if(Kind==OfferUpgrade&&S.Day>12)
+        {
+            const FTIPlace* Target=nullptr;
+            for(const auto& B:L.Places)if(B.Ready()&&B.Level<3&&(B.Kind==OilMill||B.Kind==SugarMill||B.Kind==FishCannery||B.Kind==Bottler||B.Kind==Workshop||B.Kind==Loom||B.Kind==Offices||B.Kind==Bakery)&&(!Target||G.Roll(3)==0))Target=&B;
+            if(!Target)continue;
+            O.Country=G.Roll(CountCountries);if(BondWith(G,O.Country)<-15)continue;
+            O.Place=Target->Id;O.Building=Target->Kind;O.Money=240+G.Roll(220);Put(O,Kind,3);return;
+        }
     }
 }
 bool Answer(FSim& G,int Id,bool Yes)
@@ -463,6 +592,12 @@ bool Answer(FSim& G,int Id,bool Yes)
         if(O.Kind==OfferStrike){Q.Strike=S.Day+3;Sway(G,Workers,-6);G.Assign(L);G.Schedule(L);G.Log(TEXT("公务员罢工 3 天"),true);}
         if(O.Kind==OfferBank)Q.Trust=FMath::Max(5,Q.Trust-12);
         if(O.Kind==OfferRescue)Sway(G,Workers,-1);
+        if(O.Kind==OfferTariff&&O.Country>=0)
+        {
+            Warm(G,O.Country,-8);
+            if(S.Trade.Market.IsValidIndex(O.Place))S.Trade.Market[O.Place]=FMath::Max(40,S.Trade.Market[O.Place]-15);
+            G.Log(FString::Printf(TEXT("%s对我国%s加征报复性关税"),CountryNames[O.Country],Goods[FMath::Clamp(O.Place,0,CountItems-1)].Label),true);
+        }
         G.Report(TEXT("已驳回"));++G.Revision;return true;
     }
     switch(O.Kind)
@@ -472,6 +607,13 @@ bool Answer(FSim& G,int Id,bool Yes)
     case OfferRescue:{if(!G.CanPay(O.Money))return false;auto* F=FirmAt(S,O.Place);if(!F)return G.Fail(TEXT("已停业"));G.Change(PublicSpend,-O.Money);F->Cash+=O.Money;F->Red=0;Sway(G,Workers,2);break;}
     case OfferWorkers:{const int Came=Settle(G,L,O.Many);for(auto& F:Q.Firms)F.Pay=F.Pay*97/100;Sway(G,Workers,-4);Sway(G,Merchants,3);G.Log(FString::Printf(TEXT("%s劳工到岸 %d 人"),CountryNames[O.Country],Came),true);break;}
     case OfferCharter:EarnDollars(G,Guests,DollarGuests,O.Money);Q.Charter=S.Day+5;break;
+    case OfferSwap:MoveDollars(G,DollarAid,O.Money);S.Treasury.SwapDebt+=O.Many;if(O.Country>=0)Warm(G,O.Country,4);G.Log(FString::Printf(TEXT("启用%s货币互换 +$%s"),CountryNames[FMath::Clamp(O.Country,0,CountCountries-1)],*Cash(O.Money*10)),true);break;
+    case OfferTariff:SetTax(G,TaxCustoms,O.Many);EarnDollars(G,Export,DollarExport,O.Money);if(O.Country>=0)Warm(G,O.Country,6);Sway(G,Merchants,4);break;
+    case OfferUpgrade:
+        if(!B||B->Level>=3||!B->Ready())return G.Fail(TEXT("无法扩建"));
+        MoveDollars(G,DollarInvest,O.Money);if(auto* F=FirmAt(S,B->Id))F->Cash+=AtHome(G,O.Money/2);else G.Book(Grants,AtHome(G,O.Money/2));
+        B->Hours=FMath::Max(1,Plans[B->Kind].Hours/2);B->Upgrade=true;if(O.Country>=0)Warm(G,O.Country,5);Sway(G,Merchants,3);
+        G.Log(FString::Printf(TEXT("%s合资升级%s"),CountryNames[FMath::Clamp(O.Country,0,CountCountries-1)],Plans[B->Kind].Label),true);break;
     case OfferStrike:SetWage(G,O.Many);Sway(G,Workers,3);break;
     case OfferBank:if(!G.CanPay(O.Money))return false;G.Change(PublicSpend,-O.Money);Q.Capital+=O.Money;Q.Trust=FMath::Max(Q.Trust,50);break;
     default:break;
@@ -510,6 +652,7 @@ struct FEconomyModule final:FModule
         for(auto& F:Q.Firms)
         {
             auto& L=S.Lands[F.Island];auto* B=L.ById(F.Place);if(!B||!B->Ready()||IsHome(B->Kind)||!Plans[B->Kind].Jobs)continue;
+            if((B->Kind==Farm||B->Kind==Greenhouse)&&S.Day%4==0)B->Crop=BestCropFor(G,L,B->Kind,S.Day,S.Weather);
             const int Want=B->JobSlots(),Own=B->Owner>0?1:0;const double Gain=FirmProfit(F);F.Short=B->Jobs<Want?F.Short+1:0;
             if(F.Pay<=0)F.Pay=Q.Wage;
             if(F.Short&&(Gain>F.Pay*.04||F.Past.Num()<3))F.Pay+=Gain>F.Pay*.1*Want?FMath::Max(1,F.Pay/130):int((S.Day+F.Place)%3==0);

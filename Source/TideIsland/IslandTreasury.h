@@ -28,6 +28,11 @@ struct FTITreasury
     UPROPERTY() int32 Crisis=0;           // days without dollars
     UPROPERTY() bool Dry=false;           // no fuel tonight, the diesel plants stand still
     UPROPERTY() int32 Consumed=0;         // tens of foreign goods people bought today, customs are taken on them
+    UPROPERTY() int32 BoughtToday=0;      // tens of dollars bought on the market today
+    UPROPERTY() int32 Sterilized=0;       // tens of domestic liquidity soaked up by bonds or dollar sales
+    UPROPERTY() int32 ReserveYield=0;     // tens of dollars earned last night on reserves
+    UPROPERTY() int32 Leaked=0;           // tens of dollars kept offshore yesterday to dodge high surrender
+    UPROPERTY() int32 SwapDebt=0;         // tens of dollars owed on central bank currency swap lines
     UPROPERTY() TArray<int32> Flow;       // tens of dollars today, in and out, one per Tide::EDollar
     UPROPERTY() TArray<int32> Last;       // the same for yesterday
     UPROPERTY() TArray<int32> CourseLog;  // newest first, at most 56 days
@@ -60,6 +65,10 @@ void EarnDollars(FSim& G,int Ledger,int Why,int Dollars);    // Surrender decide
 bool SpendDollars(FSim& G,int Why,int Dollars);              // false and nothing happens when there are not enough
 int Across(FSim& G,int Ledger,int Tens);                     // FSim::Change asks this first: moves the dollar part of a booking and says how much that was
 bool SwapDollars(FSim& G,int Dollars);                       // sells dollars for our money
+int BuyDollarsLimit(const FSim& G);                          // tens of dollars the market can offer today
+int BuyDollarsCost(const FSim& G,int Dollars);               // tens of our money needed to buy these dollars
+bool BuyDollars(FSim& G,int Dollars);                        // buys dollars on the market with our money
+void CloseTreasuryEvening(FSim& G);                          // settles exchange rate, inflation and dollar books after all evening flows
 bool SetSurrender(FSim& G,int Percent);
 bool PrintMoney(FSim& G,int Tens);
 bool SetPeg(FSim& G,bool On);

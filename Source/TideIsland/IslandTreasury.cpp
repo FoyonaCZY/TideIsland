@@ -4,6 +4,7 @@
 #include "HarborTreasury.h"
 #include "IslandModules.h"
 #include "IslandPolitics.h"
+#include "IslandServices.h"
 #include "IslandSim.h"
 #include "IslandStaff.h"
 #include "IslandTrade.h"
@@ -77,7 +78,12 @@ bool SetTax(FSim& G,int Tax,int Value)
 {
     auto& T=G.S.Treasury.Taxes;if(!T.IsValidIndex(Tax))return false;
     Value=FMath::Clamp(Value,0,TaxMost[Tax]);if(Value==T[Tax])return true;
-    if(Tax==TaxCustoms){Blame(G,PushAbroad,(Value-T[Tax])*2./FMath::Max(1,G.S.Treasury.Prices));G.S.Treasury.Prices+=(Value-T[Tax])*2;}     // what comes over the quay costs more at once
+    if(Tax==TaxCustoms)
+    {
+        const int Before=G.S.Treasury.Prices;
+        G.S.Treasury.Prices=FMath::Clamp(Before+(Value-T[Tax])*2,500,20000);
+        if(G.S.Treasury.Prices!=Before)Blame(G,PushAbroad,double(G.S.Treasury.Prices-Before)/FMath::Max(1,Before)); // what comes over the quay costs more at once
+    }
     T[Tax]=Value;if(Tax==TaxHouse)for(auto& L:G.S.Lands)L.LandTax=Value;
     G.Emit(EHappen::TaxSet,Tax,Value);++G.Revision;return true;
 }
@@ -86,12 +92,43 @@ bool SetBudget(FSim& G,int Budget,int Percent)
     auto& B=G.S.Treasury.Budgets;if(!B.IsValidIndex(Budget))return false;
     B[Budget]=FMath::Clamp(Percent,50,150);++G.Revision;return true;
 }
-// Selling dollars fills the treasury. With a floating course it also makes our own money a little dearer.
+// Selling dollars fills the treasury, drains excess domestic liquidity, and defends or strengthens our own money.
 bool SwapDollars(FSim& G,int Dollars)
 {
     auto& Q=G.S.Treasury;if(Dollars<=0||Q.Reserves<Dollars)return G.Fail(TEXT("外汇不足"));
-    MoveDollars(G,DollarSwap,-Dollars);G.Book(Swapped,AtHome(G,Dollars));
-    if(!Q.Pegged)Q.Fair=Q.Course=FMath::Clamp(FMath::RoundToInt32(Q.Course*(1.-FMath::Min(.12,Dollars/double(FMath::Max(1500,G.S.Population()*60))))),300,4000);
+    const int YuanIn=AtHome(G,Dollars);
+    MoveDollars(G,DollarSwap,-Dollars);G.Book(Swapped,YuanIn);
+    const int Drawn=YuanIn*2/5,FromLoose=FMath::Min(Q.Loose,Drawn);Q.Loose-=FromLoose;Q.Sterilized=FMath::Min(25000,Q.Sterilized+(Drawn-FromLoose));
+    const double Impact=FMath::Min(.12,Dollars/double(FMath::Max(1500,G.S.Population()*60)));
+    if(!Q.Pegged)Q.Fair=Q.Course=FMath::Clamp(FMath::RoundToInt32(Q.Course*(1.-Impact)),300,4000);
+    else Q.Fair=FMath::Clamp(FMath::RoundToInt32(Q.Fair*(1.-Impact*.75)),300,6000);
+    ++G.Revision;return true;
+}
+static int MarketDepthDollars(const FSim& G)
+{
+    int Depth=180+G.S.Population()*4+(G.S.History.Num()?G.S.History[0].DollarsIn*3/4:120)+(HasCentralBank(G)?250:0);
+    for(const auto& L:G.S.Lands)if(L.Owned)Depth+=L.Total(BankHouse)*120;
+    return FMath::Max(100,Depth);
+}
+int BuyDollarsLimit(const FSim& G){return FMath::Max(0,MarketDepthDollars(G)-G.S.Treasury.BoughtToday);}
+int BuyDollarsCost(const FSim& G,int Dollars)
+{
+    const auto& Q=G.S.Treasury;const int Depth=MarketDepthDollars(G);
+    const double Spread=(HasCentralBank(G)?1.03:1.06)+.08*FMath::Clamp(double(Q.BoughtToday+FMath::Max(0,Dollars))/Depth,0.,1.5);
+    return FMath::Max(1,FMath::RoundToInt32(FMath::Max(0,Dollars)*FMath::Max(Q.Course,Q.Fair)*.01*Spread));
+}
+// Buying dollars replenishes reserves, injects domestic currency into the market, and weakens the exchange rate.
+bool BuyDollars(FSim& G,int Dollars)
+{
+    auto& Q=G.S.Treasury;if(Dollars<=0)return false;
+    if(Dollars>BuyDollarsLimit(G))return G.Fail(TEXT("今日汇市额度不足"));
+    const int Cost=BuyDollarsCost(G,Dollars);if(!G.CanPay(Cost))return false;
+    G.Book(Swapped,-Cost);MoveDollars(G,DollarSwap,Dollars);Q.BoughtToday+=Dollars;
+    const int Unwind=FMath::Min(Q.Sterilized,Cost*2/5);Q.Sterilized-=Unwind;Q.Loose+=FMath::Max(0,Cost/2-Unwind/2);
+    const double Push=FMath::Min(.14,Dollars/double(FMath::Max(1400,G.S.Population()*55)));
+    Q.Fair=FMath::Clamp(FMath::RoundToInt32(Q.Fair*(1.+Push)),300,6000);
+    if(!Q.Pegged)Q.Course=Q.Fair;
+    G.Report(FString::Printf(TEXT("购汇 +$%s  −%s"),*Cash(Dollars*10),*Yuan(Cost)));
     ++G.Revision;return true;
 }
 bool SetSurrender(FSim& G,int Percent){G.S.Treasury.Surrender=FMath::Clamp(Percent,0,100);++G.Revision;return true;}
@@ -141,7 +178,9 @@ FLevies LeviesTonight(const FSim& G)
     for(const auto& L:S.Lands)if(L.Owned){Plants+=L.Total(Diesel);Power+=L.Power+(S.Treasury.Dry?L.Total(Diesel)*160:0);Demand+=L.Demand;}
     E.Fuel=Plants?FMath::CeilToInt32(Plants*8*FMath::Clamp(double(Demand)/FMath::Max(1,Power),.25,1.)):0; // barrels
     for(const auto& L:S.Lands)if(L.Owned)for(const auto& R:L.People)Needy+=Poor(R);
-    E.Customs=S.Treasury.Consumed*TaxOf(G,TaxCustoms)/100;
+    const int Tariff=TaxOf(G,TaxCustoms);
+    const double Guard=.5+.5*Covered(G,ServSafety),Compliance=Tariff<=25?1.:FMath::Clamp(1.-.45*FMath::Square((Tariff-25)/25.)*(1.35-.55*Guard),.45,1.);
+    E.Customs=FMath::RoundToInt32(S.Treasury.Consumed*Tariff*Compliance/100.);
     E.Public=FMath::RoundToInt32((Needy*2.*BudgetOf(G,BudgetWelfare)*.01+(BudgetOf(G,BudgetTourism)-50)*.4)*S.Treasury.Prices*.001);
     for(int I=0;I<CountLaws;++I)if(LawOn(G,I))E.Laws+=LawCost(G,I);
     return E;
@@ -154,6 +193,56 @@ static void Burn(FSim& G,int Need)
     const bool Was=Q.Dry;Q.Dry=Need>0&&!SpendDollars(G,DollarFuel,FMath::Max(1,FMath::RoundToInt32(Need*WorldPrice(G,Fuel)/10.)));
     if(Need>0&&!Q.Dry)S.Trade.Came[Fuel]+=Need;
     if(Q.Dry!=Was){for(auto& L:S.Lands)if(L.Owned)G.Utilities(L);G.Log(Q.Dry?TEXT("外汇耗尽无法购油，电厂停机"):TEXT("燃油到港，电厂恢复供电"),true);G.Emit(Q.Dry?EHappen::BlackOut:EHappen::LightsBack);}
+}
+void CloseTreasuryEvening(FSim& G)
+{
+    auto& S=G.S;auto& Q=S.Treasury;
+    const bool Credible=HasCentralBank(G);
+    // Sovereign reserves held in US Treasury bills earn overnight interest when a staffed central bank manages them.
+    Q.ReserveYield=Credible&&Q.Reserves>=400?FMath::Clamp(Q.Reserves/750,1,80):0;
+    if(Q.ReserveYield>0)MoveDollars(G,DollarAid,Q.ReserveYield);
+    // Excessive mandatory FX surrender (especially under an overvalued peg) induces private exporters to retain earnings offshore.
+    Q.Leaked=0;
+    if(Q.Surrender>=75&&S.Today.DollarsIn>0&&StateShare(G)<.92)
+    {
+        const double Over=FMath::Clamp(double(Q.Fair)/FMath::Max(100,Q.Course)-1.,0.,.5);
+        const double Dodge=((Q.Surrender-70)*.0025+Over*.18)*(1.-StateShare(G))*(Credible?.75:1.);
+        Q.Leaked=FMath::Clamp(FMath::RoundToInt32(S.Today.DollarsIn*Dodge),0,FMath::Max(0,Q.Reserves/8));
+        if(Q.Leaked>0)MoveDollars(G,DollarFlight,-Q.Leaked);
+    }
+    // New money looks for goods: unsterilised printing and heavy FX surrender expand domestic liquidity, while bond/FX sterilisation drains it.
+    int Pay=0;for(const auto& L:S.Lands)for(const auto& R:L.People)Pay+=R.Work?R.Wage:0;
+    const double Size=FMath::Max(120.,double(S.Today.Made+Pay));
+    const int Taken=Q.Loose>0?Q.Loose/7+1:0;Q.Loose-=Taken;
+    const int Drain=Q.Sterilized>0?Q.Sterilized/9+1:0;Q.Sterilized-=Drain;
+    const double FxMoney=FMath::Max(0,S.Today.DollarsIn)*CourseOf(G)*(Q.Surrender-55)*.0014;
+    // The fair course follows prices at home, the full balance of payments, real interest differentials and reserve adequacy.
+    const int Net=S.Today.DollarsIn-S.Today.DollarsOut,Gross=FMath::Max(1,S.Today.DollarsIn+S.Today.DollarsOut);
+    const double WorldRate=TurnNow(G)&&S.World.Turn==TurnFedHike?8.:4.,RealDiff=(RealRate(G)-WorldRate)*.004;
+    const double Scarcity=Q.Pegged&&Q.Reserves<180?(180-FMath::Max(0,Q.Reserves))/180.*.06:0.;
+    const double SurrenderNudge=(Q.Surrender-60)*.0008;
+    const double Anchor=800.*Q.Prices*.001*(1.-.18*FMath::Clamp(double(Net)/Gross,-1.,1.))*FMath::Clamp(1.-RealDiff+Scarcity-SurrenderNudge,.55,1.75)*DollarFactor(G);
+    Q.Fair=FMath::Clamp(FMath::RoundToInt32(Q.Fair+(Anchor-Q.Fair)*.06),300,6000);
+    if(!Q.Pegged)Q.Course=Q.Fair;
+    else
+    {
+        const double Gap=double(Q.Fair)/Q.Course-1.,CarryOut=FMath::Max(0.,-RealDiff-.03)*(100-Q.Surrender)*.0025;
+        if(Gap>.03||CarryOut>.005)
+        {
+            const int Flight=FMath::RoundToInt32((FMath::Max(0.,Gap)*.6+CarryOut)*Size/CourseOf(G)*(Credible?.75:1.));
+            if(Flight>0)MoveDollars(G,DollarFlight,-Flight);
+        }
+        if(Q.Reserves<=0)
+        {
+            Q.Pegged=false;Q.Fair=Q.Course=FMath::Min(6000,FMath::Max(Q.Course,Q.Fair)*13/10);
+            G.Emit(EHappen::Devalued,-1,Q.Course);G.Log(FString::Printf(TEXT("外汇耗尽，汇率下调至 %.1f"),Q.Course*.01),true);
+        }
+    }
+    const double Up=PriceDrift(G,(Taken-Drain*.65+FxMoney)/(28.*Size));
+    {const double Next=Q.Prices*(1.+Up)+Q.PriceDust*.000001;const int Whole=FMath::FloorToInt32(Next);Q.PriceDust=FMath::Clamp(FMath::RoundToInt32((Next-Whole)*1000000.),0,999999);Q.Prices=FMath::Clamp(Whole,500,20000);}
+    Q.Crisis=Q.Reserves<=0?Q.Crisis+1:0;
+    for(auto [List,Value]:{TPair<TArray<int32>*,int>(&Q.CourseLog,Q.Course),TPair<TArray<int32>*,int>(&Q.ReserveLog,Q.Reserves),TPair<TArray<int32>*,int>(&Q.PriceLog,Q.Prices)}){List->Insert(Value,0);if(List->Num()>56)List->SetNum(56);}
+    Q.Last=Q.Flow;Q.Flow.Init(0,CountDollars);Q.BoughtToday=0;if(S.Day%SeasonDays==0)Q.Printed=0;
 }
 struct FTreasuryModule final:FModule
 {
@@ -171,7 +260,8 @@ struct FTreasuryModule final:FModule
         const auto& Q=G.S.Treasury;
         if(Kind==EBonus::GuestMoney)return FMath::Clamp(Q.Course/800.-1.,-.5,1.5); // a cheap currency is a cheap holiday
         if(Kind==EBonus::Demand)return (BudgetOf(G,BudgetTourism)-50)*.0025-FMath::Max(0,TaxOf(G,TaxVisitor)-20)*.0022;
-        if(Kind==EBonus::SupplyCost)return Q.Course/800.-1.+TaxOf(G,TaxCustoms)*.004-.04;
+        // Private FX retention (low Surrender) cushions importers against FX friction; high Surrender adds conversion friction.
+        if(Kind==EBonus::SupplyCost)return Q.Course/800.-1.+TaxOf(G,TaxCustoms)*.0045-.04+(Q.Surrender-50)*.0006;
         (void)A;return 0.;
     }
     void Evening(FSim& G)override
@@ -180,41 +270,28 @@ struct FTreasuryModule final:FModule
         for(auto& L:S.Lands)if(L.Owned)for(auto& R:L.People)if(Poor(R))R.Balance+=FMath::RoundToInt32(2.*BudgetOf(G,BudgetWelfare)*.01);
         if(E.Customs)G.Change(Taxes,E.Customs);
         Q.Consumed=0;
-        // Whoever works abroad sends something home.
+        // Whoever works abroad sends something home; when mandatory surrender is relaxed, families keep more purchasing power.
         if(const int Home=FMath::RoundToInt32(S.Nation.Overseas*.45);Home>0)
         {
-            MoveDollars(G,DollarHome,Home);int Share=AtHome(G,Home);
-            for(auto& L:S.Lands)for(auto& R:L.People)if(Share>0&&R.Adult()){const int Part=FMath::Min(Share,3);R.Balance+=Part;Share-=Part;}
+            const int Official=FMath::Max(1,FMath::RoundToInt32(Home*(.35+.65*Q.Surrender*.01)));
+            MoveDollars(G,DollarHome,Official);int Share=AtHome(G,Home);
+            for(auto& L:S.Lands)for(auto& R:L.People)if(Share>0&&R.Adult()){const int Part=FMath::Min(Share,4);R.Balance+=Part;Share-=Part;}
         }
         Burn(G,E.Fuel);
         if(E.Public)G.Change(PublicSpend,-E.Public);
-        // New money looks for goods. Prices catch up with it within a few weeks, faster in a small country.
-        int Pay=0;for(const auto& L:S.Lands)for(const auto& R:L.People)Pay+=R.Work?R.Wage:0;
-        const double Size=FMath::Max(120.,double(S.Today.Made+Pay));const int Taken=Q.Loose>0?Q.Loose/7+1:0;Q.Loose-=Taken;
-        // The fair course follows prices at home and what is earned abroad. A peg above it is paid for: whoever has money takes it out of the country.
-        const int Net=S.Today.DollarsIn-S.Today.DollarsOut,Gross=FMath::Max(1,S.Today.DollarsIn+S.Today.DollarsOut);
-        const double Anchor=800.*Q.Prices*.001*(1.-.18*FMath::Clamp(double(Net)/Gross,-1.,1.))*(1.-(Q.Rate-5)*.01)*DollarFactor(G);
-        Q.Fair=FMath::Clamp(FMath::RoundToInt32(Q.Fair+(Anchor-Q.Fair)*.06),300,6000);
-        if(!Q.Pegged)Q.Course=Q.Fair;
-        else
+        if(Q.SwapDebt>0)
         {
-            if(const double Gap=double(Q.Fair)/Q.Course-1.;Gap>.03)MoveDollars(G,DollarFlight,-FMath::RoundToInt32(Gap*Size/CourseOf(G)*.6));
-            if(Q.Reserves<=0)
-            {
-                Q.Pegged=false;Q.Fair=Q.Course=FMath::Min(6000,FMath::Max(Q.Course,Q.Fair)*13/10);
-                G.Emit(EHappen::Devalued,-1,Q.Course);G.Log(FString::Printf(TEXT("外汇耗尽，汇率下调至 %.1f"),Q.Course*.01),true);
-            }
+            const int Slice=FMath::Min(Q.SwapDebt,45);
+            if(SpendDollars(G,DollarDebt,Slice))Q.SwapDebt-=Slice;
+            else S.Abroad.Trust=FMath::Max(0,S.Abroad.Trust-2);
         }
-        const double Up=PriceDrift(G,Taken/(28.*Size));{const double Next=Q.Prices*(1.+Up)+Q.PriceDust*.000001;const int Whole=FMath::FloorToInt32(Next);Q.PriceDust=FMath::Clamp(FMath::RoundToInt32((Next-Whole)*1000000.),0,999999);Q.Prices=FMath::Clamp(Whole,500,20000);}
-        Q.Crisis=Q.Reserves<=0?Q.Crisis+1:0;
-        for(auto [List,Value]:{TPair<TArray<int32>*,int>(&Q.CourseLog,Q.Course),TPair<TArray<int32>*,int>(&Q.ReserveLog,Q.Reserves),TPair<TArray<int32>*,int>(&Q.PriceLog,Q.Prices)}){List->Insert(Value,0);if(List->Num()>56)List->SetNum(56);}
-        Q.Last=Q.Flow;Q.Flow.Init(0,CountDollars);if(S.Day%SeasonDays==0)Q.Printed=0;
     }
     bool Command(AIslandCaptain& P,FName Command,int A,int B)override{return Harbor::TreasuryCommand(P,Command,A,B);}
     bool Screen(AHarborHUD& UI,EPage Page)override{return Harbor::TreasuryPages(UI,Page);}
     bool Valid(const FTISession& S)const override
     {
         const auto& Q=S.Treasury;if(Q.Course<100||Q.Course>10000||Q.Prices<100||Q.Rate<0||Q.Rate>20||Q.Surrender<0||Q.Surrender>100||Q.Fair<100||Q.CourseLog.Num()>56)return false;
+        if(Q.BoughtToday<0||Q.Sterilized<0||Q.ReserveYield<0||Q.Leaked<0||Q.SwapDebt<0)return false;
         for(int I=0;I<Q.Taxes.Num();++I)if(I>=CountTaxes||Q.Taxes[I]<0||Q.Taxes[I]>TaxMost[I])return false;
         for(int V:Q.Budgets)if(V<50||V>150)return false;
         return true;

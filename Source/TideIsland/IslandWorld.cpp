@@ -19,7 +19,9 @@ const FWorldTurn WorldTurns[CountTurns]={
     {TEXT("鱼价 +40%"),TEXT("北方渔场休渔减产，国际海产与鱼罐头行情看涨。"),Harbor::Fish,12,true,2},
     {TEXT("美元 +10%"),TEXT("美元走强，外汇购买力上升，进口与偿债成本同步增加。"),Harbor::Dollar,14,false,3},
     {TEXT("矿价 +60%"),TEXT("海外农化与电池产业扩产，磷矿石出口价大涨六成。"),Harbor::Rocket,12,true,5},
-    {TEXT("珍珠价 +50%"),TEXT("南洋珍珠重回高定珠宝秀场，优质海珠供不应求。"),Harbor::Star,12,true,3}
+    {TEXT("珍珠价 +50%"),TEXT("南洋珍珠重回高定珠宝秀场，优质海珠供不应求。"),Harbor::Star,12,true,3},
+    {TEXT("海外加息"),TEXT("海外主要央行大幅加息，热钱回流美元，新兴市场汇率承压。"),Harbor::Bank,12,false,4},
+    {TEXT("算力热潮"),TEXT("海外云服务与离岸办公需求暴增，写字楼与数据中心创汇大涨。"),Harbor::Wifi,12,true,5}
 };
 const FWorldTurn* TurnNow(const FSim& G){const auto& Q=G.S.World;return Q.Turn>=0&&Q.Turn<CountTurns&&G.S.Day<=Q.Until?&WorldTurns[Q.Turn]:nullptr;}
 double WorldFactor(const FSim& G,int Item)
@@ -32,11 +34,12 @@ double WorldFactor(const FSim& G,int Item)
     }
 }
 double CargoFactor(const FSim& G){return TurnNow(G)&&G.S.World.Turn==TurnBoxes?1.25:1.;}
-double DollarFactor(const FSim& G){return TurnNow(G)&&G.S.World.Turn==TurnDollar?1.1:1.;}
+double DollarFactor(const FSim& G){return !TurnNow(G)?1.:G.S.World.Turn==TurnDollar?1.1:G.S.World.Turn==TurnFedHike?1.16:1.;}
+double DigitalFactor(const FSim& G){return TurnNow(G)&&G.S.World.Turn==TurnChipBoom?1.5:1.;}
 struct FWorldModule final:FModule
 {
     const TCHAR* Id()const override{return TEXT("World");}
-    void Begin(FSim& G)override{auto& Q=G.S.World;if(Q.Started)return;Q=FTIWorld();Q.Started=FMath::Max(1,G.S.Day);Q.Next=G.S.Day+13;Q.Seen.Init(0,CountTurns);}
+    void Begin(FSim& G)override{auto& Q=G.S.World;if(Q.Started){if(Q.Seen.Num()<CountTurns)Q.Seen.SetNumZeroed(CountTurns);return;}Q=FTIWorld();Q.Started=FMath::Max(1,G.S.Day);Q.Next=G.S.Day+13;Q.Seen.Init(0,CountTurns);}
     void Morning(FSim& G)override
     {
         auto& S=G.S;auto& Q=S.World;Q.Seen.SetNumZeroed(CountTurns);
@@ -46,7 +49,7 @@ struct FWorldModule final:FModule
         auto Ours=[&](int I)
         {
             auto Have=[&](std::initializer_list<int> Kinds){for(int K:Kinds)for(const auto& L:S.Lands)if(L.Owned&&L.Built(K))return true;return false;};
-            switch(I){case TurnCopra:return Have({CoconutGrove,OilMill});case TurnSugar:return Have({SugarMill});case TurnVanilla:return Have({VanillaFarm});case TurnFish:return Have({Fishery,FishCannery});case TurnOre:return Have({Phosphate});case TurnPearl:return Have({PearlFarm});case TurnFilm:case TurnSlump:return S.TotalVisitors>40;default:return true;}
+            switch(I){case TurnCopra:return Have({CoconutGrove,OilMill});case TurnSugar:return Have({SugarMill});case TurnVanilla:return Have({VanillaFarm});case TurnFish:return Have({Fishery,FishCannery});case TurnOre:return Have({Phosphate});case TurnPearl:return Have({PearlFarm});case TurnChipBoom:return Have({Offices,DataCentre});case TurnFilm:case TurnSlump:return S.TotalVisitors>40;default:return true;}
         };
         TArray<int> May;int Oldest=MAX_int32;
         for(int I=0;I<CountTurns;++I){if(S.Chapter<WorldTurns[I].From||!Ours(I)||(Q.Seen[I]&&S.Day-Q.Seen[I]<40))continue;if(Q.Seen[I]<Oldest){Oldest=Q.Seen[I];May.Reset();}if(Q.Seen[I]==Oldest)May.Add(I);}

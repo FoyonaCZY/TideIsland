@@ -14,8 +14,14 @@ const double Sizes[Tide::Islands]={392,306,252};
 struct FFreightView {double Page=-1;int Item=-1,To=-1;} View;
 
 struct FMatch {int Item,Spare,Lack,Send;};
+const TArray<int>& FreightItems()
+{
+    static TArray<int> All;
+    if(All.IsEmpty())for(int I=0;I<Tide::CountItems;++I)if(Tide::Storable(I))All.Add(I);
+    return All;
+}
 int Incoming(const FSim& G,int Island,int Item=-1){int Sum=0;for(const auto& C:G.S.Cargo)if(C.To==Island&&(Item<0||C.Item==Item))Sum+=C.Qty;return Sum;}
-bool Raw(int Item){return Item<Tide::GrainSeed;}
+bool Raw(int Item){return Tide::Storable(Item);}
 // What is over once everybody on the island has had theirs, and what they are short of.
 int Over(const FSim& G,const FTILand& L,int Item){return FMath::Max(0,L.Stocks[Item]-Tide::KeepBack(G,L,Item));}
 int Short(const FSim& G,const FTILand& L,int Item)
@@ -26,12 +32,12 @@ int Short(const FSim& G,const FTILand& L,int Item)
 TArray<FMatch> Matches(const FSim& G,const FTILand& A,const FTILand& B)
 {
     TArray<FMatch> Out;const int Room=FMath::Max(0,B.StockCap()-B.StockTotal()-Incoming(G,B.Id));
-    for(int I=0;I<Tide::GrainSeed;++I){const int S=Over(G,A,I),L=Short(G,B,I);if(S>0&&L>0)Out.Add({I,S,L,FMath::Clamp(FMath::Min3(S,L,Room),0,120)});}
+    for(int I:FreightItems()){const int S=Over(G,A,I),L=Short(G,B,I);if(S>0&&L>0)Out.Add({I,S,L,FMath::Clamp(FMath::Min3(S,L,Room),0,120)});}
     Out.StableSort([](const FMatch& X,const FMatch& Y){return X.Send>Y.Send;});
     if(Out.IsEmpty())
     {
         // Nothing is short over there: offer what lies about here.
-        for(int I=0;I<Tide::GrainSeed;++I)if(const int S=Over(G,A,I);S>5)Out.Add({I,S,0,FMath::Clamp(FMath::Min3(S,30,Room),0,120)});
+        for(int I:FreightItems())if(const int S=Over(G,A,I);S>5)Out.Add({I,S,0,FMath::Clamp(FMath::Min3(S,30,Room),0,120)});
         Out.StableSort([](const FMatch& X,const FMatch& Y){return X.Spare>Y.Spare;});
     }
     return Out;
@@ -114,7 +120,7 @@ void SeaMap(AHarborHUD& UI,double X,double Y,const FSim& G,int Chosen)
 }
 void Tally(const FSim& G,const FTILand& L,TArray<TPair<int,int>>& More,TArray<TPair<int,int>>& Less)
 {
-    for(int I=0;I<Tide::GrainSeed;++I){if(const int V=Over(G,L,I);V>0)More.Emplace(I,V);if(const int V=Short(G,L,I);V>0)Less.Emplace(I,V);}
+    for(int I:FreightItems()){if(const int V=Over(G,L,I);V>0)More.Emplace(I,V);if(const int V=Short(G,L,I);V>0)Less.Emplace(I,V);}
     auto Big=[](const auto& A,const auto& B){return A.Value>B.Value;};More.StableSort(Big);Less.StableSort(Big);
 }
 void Shelf(AHarborHUD& UI,double X,double Y,double W,const TCHAR* Title,const TArray<TPair<int,int>>& Items,uint32 Tint,const FString& None,FName Id=NAME_None,const FString& Help=FString())
@@ -184,18 +190,19 @@ void PickScreen(AHarborHUD& UI)
     // Any item, any amount, to the island chosen on the map
     using namespace Tide;
     auto& P=*UI.Captain;auto& G=P.Game;auto& S=G.S;auto& L=G.Here();
-    P.To=Pick(G,P.To);auto& T=S.Lands[P.To];if(View.Page!=UI.PageSince||View.Item!=P.Pick||View.To!=P.To){View.Page=UI.PageSince;View.Item=P.Pick;View.To=P.To;P.Qty=Suggest(G,P.To,FMath::Clamp(P.Pick,0,int(GrainSeed)-1));}
+    const auto& All=FreightItems();if(!Storable(P.Pick))P.Pick=All[0];
+    P.To=Pick(G,P.To);auto& T=S.Lands[P.To];if(View.Page!=UI.PageSince||View.Item!=P.Pick||View.To!=P.To){View.Page=UI.PageSince;View.Item=P.Pick;View.To=P.To;P.Qty=Suggest(G,P.To,P.Pick);}
     double X,Y;UI.Frame(X,Y,Wide,Tall,TEXT("手动发货"),Crate,FString());
     UI.PageButton(X+Wide-222,Y+24,138,42,TEXT("地图"),EPage::Customs,Foldout);
-    const double Left=X+26,Cell=SeaW/7,Row=SeaH/4;const int Item=FMath::Clamp(P.Pick,0,int(GrainSeed)-1);
-    for(int I=0;I<GrainSeed;++I)
+    const double Left=X+26,Cell=SeaW/7,Row=SeaH/5;const int Item=P.Pick;
+    for(int K=0;K<All.Num();++K)
     {
-        FArrive In(UI,1+I/7,UI.PageSince);
-        const double A=Left+(I%7)*Cell,U=Y+98+(I/7)*Row,Cw=Cell-8,Ch=Row-8;const bool On=I==Item;const int Have=L.Stocks[I],More=Over(G,L,I),Less=T.Owned?Short(G,T,I):0;
+        const int I=All[K];FArrive In(UI,1+K/7,UI.PageSince);
+        const double A=Left+(K%7)*Cell,U=Y+98+(K/7)*Row,Cw=Cell-8,Ch=Row-8;const bool On=I==Item;const int Have=L.Stocks[I],More=Over(G,L,I),Less=T.Owned?Short(G,T,I):0;
         const double Ov=UI.Hover(A,U,Cw,Ch,TEXT("Select"),I),Q=U-Ov*2.5+UI.Push(TEXT("Select"),I)*2;
         if(On)UI.Round(A-2.5,Q-2.5,Cw+5,Ch+5,19,Sea);UI.Round(A,Q,Cw,Ch,17,On?Leaf:Ov>.02?Fresh:Soft,On||Ov>.02?1.:Have?.8:.4);
-        UI.Good(I,A+Cw*.5,Q+44,66+Ov*4,Have||On?1.:.35);UI.Txt(Goods[I].Label,A+Cw*.5,Q+88,15,Have||On?Ink:Ghost,1,Cw-6,1,true);UI.Txt(N(Have),A+Cw*.5,Q+109,14.5,Have?Muted:Ghost,1,0,1,true);
-        if(Less||More){const FString Tag=Less?TEXT("短缺"):TEXT("富余");const double B=UI.Len(Tag,12.5,0,true)+16;UI.Chip(A+Cw*.5-B*.5,Q+118,B,Tag,Less?Blush:Leaf,Less?Brick:Pine,18);}
+        UI.Good(I,A+Cw*.5,Q+34,54+Ov*3,Have||On?1.:.35);UI.Txt(Goods[I].Label,A+Cw*.5,Q+72,14.5,Have||On?Ink:Ghost,1,Cw-6,1,true);UI.Txt(N(Have),A+Cw*.5,Q+91,13.5,Have?Muted:Ghost,1,0,1,true);
+        if(Less||More){const FString Tag=Less?TEXT("短缺"):TEXT("富余");const double B=UI.Len(Tag,12,0,true)+14;UI.Chip(A+Cw-B-6,Q+6,B,Tag,Less?Blush:Leaf,Less?Brick:Pine,18);}
     }
     const double Rx=X+Wide-26-Aside,Px=Rx+18,W=Aside-36,H=SeaH;UI.Card(Rx,Y+98,Aside,H,20);
     // From here to there
@@ -227,7 +234,7 @@ bool FreightPages(AHarborHUD& UI,EPage Page)
 bool FreightCommand(AIslandCaptain& P,FName Id,int A,int B)
 {
     (void)B;
-    if(Id==TEXT("SendOne")){P.Show(EPage::Freight,FMath::Clamp(A,0,int(Tide::GrainSeed)-1));return true;}
+    if(Id==TEXT("SendOne")){P.Show(EPage::Freight,Tide::Storable(A)?A:0);return true;}
     if(Id==TEXT("StopRun")){P.Game.Route(-1,0,0);return true;}
     return false;
 }

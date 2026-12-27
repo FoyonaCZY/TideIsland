@@ -1,6 +1,7 @@
 #include "IslandSim.h"
 #include "TideIsland.h"
 #include "IslandClimate.h"
+#include "IslandTreasury.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Kismet/GameplayStatics.h"
@@ -201,7 +202,7 @@ bool FSim::Valid(const FTISession& V)
         auto& L=V.Lands[i]; if(L.Id!=i)return Refused(__LINE__);
         if(!L.Owned)continue;
         if(L.Stocks.Num()!=CountItems||L.Pressure.Num()!=CountItems||L.Prices.Num()!=CountItems||L.Reserve.Num()!=CountItems)return Refused(__LINE__);
-        if(L.People.Num()>MostPeople+60||L.Places.Num()>FMap::Size||L.Nodes.Num()>FMap::Size||!Storable(L.ShipItem)||L.ShipTo<-1||L.ShipTo>=Islands||L.ShipBatch<0||L.ShipBatch>120||L.AutoSell<-1||L.AutoSell>=GrainSeed||L.Policy<0||L.Policy>3)return Refused(__LINE__);
+        if(L.People.Num()>MostPeople+60||L.Places.Num()>FMap::Size||L.Nodes.Num()>FMap::Size||!Storable(L.ShipItem)||L.ShipTo<-1||L.ShipTo>=Islands||L.ShipBatch<0||L.ShipBatch>120||L.AutoSell<-1||L.AutoSell>=CountItems||(L.AutoSell>=0&&!Storable(L.AutoSell))||L.Policy<0||L.Policy>3)return Refused(__LINE__);
         for(auto n:L.Stocks)if(n<0||n>10000000)return Refused(__LINE__);
         for(auto n:L.Reserve)if(n<0||n>10000000)return Refused(__LINE__);
         for(auto n:L.Prices)if(n<1||n>10000)return Refused(__LINE__);
@@ -397,6 +398,7 @@ void FSim::Sunset()
         CostsToday(L);Life(L);Development(L);PriceEffects(L);
     }
     if(S.Debt>0&&S.Grace==0)Change(Interest,-InterestDue());
+    CloseTreasuryEvening(*this);
     for(auto& Land:S.Lands)if(Land.Owned)
     {
         Utilities(Land);

@@ -17,7 +17,7 @@ class AHarborHUD;
 namespace Tide
 {
 struct FSim;
-enum ETurn : int { TurnOilUp, TurnOilDown, TurnCopra, TurnSugar, TurnVanilla, TurnFilm, TurnSlump, TurnBoxes, TurnFish, TurnDollar, TurnOre, TurnPearl, CountTurns };
+enum ETurn : int { TurnOilUp, TurnOilDown, TurnCopra, TurnSugar, TurnVanilla, TurnFilm, TurnSlump, TurnBoxes, TurnFish, TurnDollar, TurnOre, TurnPearl, TurnFedHike, TurnChipBoom, CountTurns };
 struct FWorldTurn
 {
     const TCHAR* Name;       // on the chip: 油价 +60%
@@ -32,6 +32,7 @@ const FWorldTurn* TurnNow(const FSim& G);
 double WorldFactor(const FSim& G,int Item);                  // on the world price of a good
 double CargoFactor(const FSim& G);                           // on everything for building that comes by ship
 double DollarFactor(const FSim& G);                          // on the fair course
+double DigitalFactor(const FSim& G);                         // on cross-border office and data centre earnings
 }
 namespace Harbor
 {

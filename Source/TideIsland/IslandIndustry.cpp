@@ -1,10 +1,13 @@
 #include "IslandSim.h"
+#include "HarborState.h"
 #include "IslandEconomics.h"
 #include "IslandOutlook.h"
 #include "IslandPolitics.h"
+#include "IslandPress.h"
 #include "IslandServices.h"
 #include "IslandTrade.h"
 #include "IslandTreasury.h"
+#include "IslandWorld.h"
 namespace Tide
 {
 static int Pending(const FTISession& S,int I)
@@ -36,6 +39,51 @@ FYield YieldOf(int Kind)
 void FSim::Produce(FTILand& L,int H)
 {
     auto& G=Maps[L.Id];
+    // High-value service and maritime industries earn foreign exchange during working hours.
+    for(auto& B:L.Places)if(B.Ready()&&(B.Kind==Offices||B.Kind==DataCentre||B.Kind==Shipyard))
+    {
+        if((B.Kind==Offices||B.Kind==DataCentre)&&H==16)
+        {
+            if(!B.Jobs){B.Status=TEXT("缺人");continue;}
+            if(B.Kind==DataCentre&&L.Power<L.Demand){B.Status=TEXT("缺电");continue;}
+            if(B.Kind==DataCentre&&S.Transit.CableCut){B.Status=TEXT("光缆中断");continue;}
+            const double Net=Covered(*this,ServNet);
+            if(Net<(B.Kind==DataCentre?.22:.12)){B.Status=TEXT("缺网络");continue;}
+            if(!B.Private())
+            {
+                int Pay=0;for(const auto& R:L.People)if(R.Work==B.Id)Pay+=R.Wage;
+                const auto T=TakingsOf(*this,L,B.Kind,B.Level,Pay,false);
+                const int Dollars=FMath::Max(1,Foreign(*this,FMath::RoundToInt32(T.Abroad*Drive(*this))));
+                EarnDollars(*this,Export,DollarExport,Dollars);
+                if(T.Folk>=1.)Change(Sales,FMath::RoundToInt32(T.Folk*Drive(*this)));
+                B.Output=Dollars;
+                B.Status=FString::Printf(TEXT("创汇 +$%s"),*Cash(Dollars*10));
+            }
+            else B.Status=TEXT("跨国服务中");
+        }
+        else if(B.Kind==Shipyard&&H==15)
+        {
+            if(!B.Jobs){B.Status=TEXT("缺人");continue;}
+            if(L.Power<L.Demand){B.Status=TEXT("缺电");continue;}
+            if(!B.Private())
+            {
+                const int NeedSteel=2*B.Level,NeedParts=B.Level;
+                const int OwnSteel=FMath::Min(NeedSteel,L.Stocks[SteelSheet]),OwnParts=FMath::Min(NeedParts,L.Stocks[MachineParts]);
+                const int ImportBill=FMath::CeilToInt32(((NeedSteel-OwnSteel)*WorldPrice(*this,SteelSheet)+(NeedParts-OwnParts)*WorldPrice(*this,MachineParts))/10.);
+                if(ImportBill>0&&!SpendDollars(*this,DollarGoods,ImportBill)){B.Status=TEXT("缺钢材零件");continue;}
+                L.Stocks[SteelSheet]-=OwnSteel;L.Stocks[MachineParts]-=OwnParts;
+                S.Trade.Came[SteelSheet]+=NeedSteel-OwnSteel;S.Trade.Came[MachineParts]+=NeedParts-OwnParts;
+                Buyout(*this,SteelSheet,OwnSteel);Buyout(*this,MachineParts,OwnParts);
+                int Pay=0;for(const auto& R:L.People)if(R.Work==B.Id)Pay+=R.Wage;
+                const auto T=TakingsOf(*this,L,Shipyard,B.Level,Pay,false);
+                const int GrossDollars=FMath::Max(ImportBill+4,Foreign(*this,FMath::RoundToInt32(T.Abroad*Drive(*this)))+ImportBill/2);
+                EarnDollars(*this,Export,DollarExport,GrossDollars);
+                B.Output=GrossDollars;
+                B.Status=FString::Printf(TEXT("交船创汇 +$%s"),*Cash(GrossDollars*10));
+            }
+            else B.Status=TEXT("船坞作业中");
+        }
+    }
     // What is made travels to the warehouse first. A works that runs later in the day can only use what has arrived.
     for(auto& B:L.Places)
     {
@@ -74,6 +122,19 @@ void FSim::Produce(FTILand& L,int H)
         B.Status=FString::Printf(TEXT("%s ×%d  %d 小时后入库"),Goods[R.Item].Label,Qty,R.Travel);
         S.TotalBatches+=R.Runs;
         Emit(EHappen::ProductionDone,R.Item,Qty,B.Id,B.Cell,L.Id);
+        // Phosphate deposits are finite: once mined out, the pit closes and leaves barren rock behind.
+        if(B.Kind==Phosphate)
+        {
+            B.Delivered+=Qty;
+            if(B.Delivered>=420*B.Level)
+            {
+                ForCells(B,[&](FIntPoint Cell0){L.Spoiled.AddUnique(Cell0);});
+                B.Online=false;B.Jobs=0;B.Status=TEXT("矿脉已采空");
+                Log(FString::Printf(TEXT("%s磷矿采空荒废"),Isle[L.Id]),true);
+                Print(*this,Harbor::Warn,72,FString::Printf(TEXT("%s一处磷矿矿脉枯竭关停，采空区无法再行耕种。"),Isle[L.Id]),false);
+                Assign(L);Schedule(L);
+            }
+        }
     }
 }
 void FSim::ProcessCargo()
@@ -117,17 +178,27 @@ void FSim::Retail(FTILand& L)
     L.FoodSold=0;auto& Q=S.Treasury;const double Level=Q.Prices*.001;
     const int Many=L.People.Num(),Offset=Many?S.Day%Many:0,Tariff=TaxOf(*this,TaxCustoms);
     const double AbroadEach=.4*WorldPrice(*this,Grain)/FMath::Max(1.,Goods[Grain].Price*1.25); // tens of dollars for a day's food
-    const int MealHere=FMath::Max(1,FMath::RoundToInt32(4*Level)),MealAbroad=FMath::Max(1,FMath::RoundToInt32(3.4*Level*(1.+Tariff*.01)*Q.Course/800.));
+    const int MealHere=FMath::Max(1,FMath::RoundToInt32(4*Level)),MealAbroad=FMath::Max(1,FMath::RoundToInt32(3.4*Level*(1.+Tariff*.01)*Q.Course/800.*WorldFactor(*this,Grain)));
+    // Cheap duty-free imports under a strong currency compete directly with domestic farms; tariffs and depreciation shield local produce.
+    const int ImportPull=MealAbroad<MealHere?FMath::Clamp((MealHere-MealAbroad)*100/FMath::Max(1,MealHere),0,50):0;
     int Own=0,Shipped=0;
     for(int N=0;N<Many;++N)
     {
         auto& P=L.People[(N+Offset)%Many];
         if(P.Hunger>=72)continue;                      // has eaten out
         if(Slots<=0)break;
-        int Item=-1;for(int K=0;K<Larder.Num()&&Item<0;++K){const int I=Larder[(K+(K<3?N%FMath::Min(3,Larder.Num()):0))%Larder.Num()];if(Left[I]>0||L.Stocks[I]>L.Reserve[I])Item=I;}
+        const bool PreferImport=ImportPull>0&&((N*13+S.Day*7)%100)<ImportPull&&(Shipped+1)*AbroadEach+150.<=Q.Reserves;
+        int Item=-1;
+        if(!PreferImport)for(int K=0;K<Larder.Num()&&Item<0;++K){const int I=Larder[(K+(K<3?N%FMath::Min(3,Larder.Num()):0))%Larder.Num()];if(Left[I]>0||L.Stocks[I]>L.Reserve[I])Item=I;}
         int Pay=MealHere;
         if(Item>=0){if(!Left[Item]){--L.Stocks[Item];Left[Item]=4;Buyout(*this,Item,1);}--Left[Item];++Own;}
         else if((Shipped+1)*AbroadEach<=Q.Reserves){++Shipped;Pay=MealAbroad;}
+        else if(PreferImport)
+        {
+            for(int K=0;K<Larder.Num()&&Item<0;++K){const int I=Larder[(K+(K<3?N%FMath::Min(3,Larder.Num()):0))%Larder.Num()];if(Left[I]>0||L.Stocks[I]>L.Reserve[I])Item=I;}
+            if(Item>=0){if(!Left[Item]){--L.Stocks[Item];Left[Item]=4;Buyout(*this,Item,1);}--Left[Item];++Own;}
+            else {L.Pressure[Bread]=FMath::Min(40,L.Pressure[Bread]+2);continue;}
+        }
         else {L.Pressure[Bread]=FMath::Min(40,L.Pressure[Bread]+2);continue;}
         // Children and whoever has nothing left eat at the cost of the family, or of nobody.
         FTIPerson* Purse=&P;if(P.Age<18)if(auto* Parent=L.Person(P.Parent))Purse=Parent;
@@ -141,12 +212,13 @@ void FSim::Retail(FTILand& L)
         Q.Consumed+=Shipped*3;S.Trade.Came[Grain]+=FMath::DivideAndRoundUp(Shipped,4);
     }
     S.Trade.OwnMeals+=Own;S.Trade.ShippedMeals+=Shipped;
-    // Phones, shoes, rice cookers: whoever has something left buys it, and all of it comes by ship.
-    int Shelf=6+L.Total(Market)*14+L.Total(Bazaar)*12+L.Total(Mall)*120,Spent=0;const int Most=FMath::RoundToInt32(16*Level);
+    // Phones, shoes, rice cookers: higher interest rates and tariffs encourage saving over imported splurges.
+    const double Propensity=FMath::Clamp(1.-(Q.Rate-5)*.026-(Tariff-10)*.005,.52,1.18);
+    int Shelf=6+L.Total(Market)*14+L.Total(Bazaar)*12+L.Total(Mall)*120,Spent=0;const int Most=FMath::Max(2,FMath::RoundToInt32(16*Level*Propensity));
     for(int N=0;N<Many&&Shelf>0;++N)
     {
         auto& P=L.People[(N*7+Offset)%Many];if(!P.Adult()||P.Balance<70)continue;
-        const int Buy=FMath::Min(Most+P.Balance/22,(P.Balance-50)/9);if(Buy<2)continue;
+        const int Buy=FMath::RoundToInt32(FMath::Min(Most+P.Balance/22,(P.Balance-50)/9)*Propensity);if(Buy<2)continue;
         P.Balance-=Buy;P.Mood=FMath::Min(100,P.Mood+1);Spent+=Buy;--Shelf;
     }
     if(const int Dollars=FMath::Min(FMath::Max(0,Q.Reserves),FMath::RoundToInt32(Spent*.6/CourseOf(*this)));Spent)
@@ -195,7 +267,14 @@ void FSim::CostsToday(FTILand& L)
     if(E.Wages)Change(Payroll,-E.Wages);
     if(E.Rent)Change(Lease,E.Rent);
     if(E.Income)Change(Taxes,E.Income);
-    S.Economy.Output+=E.Wages+E.Rent;S.Economy.Works+=E.Upkeep/3;SettleFirms(*this,L,E);
+    S.Economy.Output+=E.Wages+E.Rent;
+    if(L.Id==0)
+    {
+        const auto& F=S.Today.Flow;
+        const int StateSurplus=FMath::Max(0,(F[Sales]+F[Guests]+F[Export]+F[Transit]+F[Online]+F[Royalty]+F[Costs]+F[Purchases])/2);
+        S.Economy.Output+=StateSurplus;
+    }
+    S.Economy.Works+=E.Upkeep/3;SettleFirms(*this,L,E);
     if(E.Experts)SpendDollars(*this,DollarExperts,E.Experts*8);
     // Our share of the tickets, and what everybody pays who comes ashore.
     const int Fees=TicketsTonight(*this,L.Id);
@@ -214,8 +293,10 @@ int TicketsTonight(const FSim& G,int Island){return FMath::RoundToInt32(Book1(G.
 int FSim::FreightFee(int Q)const{return FreightFee(Q,S.Local);}
 int FSim::FreightFee(int Q,int Source)const
 {
-    const int Base=8+Q*2;
-    return Source==2&&HasCommunityProject(4)?FMath::Max(8,Base*80/100):Base;
+    int Base=8+Q*2;
+    bool HasYard=false;for(const auto& L:S.Lands)if(L.Owned)for(const auto& B:L.Places)if(B.Kind==Shipyard&&B.Ready()&&B.Jobs>0)HasYard=true;
+    if(HasYard)Base=FMath::Max(6,Base*85/100);
+    return Source==2&&HasCommunityProject(4)?FMath::Max(6,Base*80/100):Base;
 }
 int FSim::Permit(int I)const{return I==1?3000:I==2?6000:0;}
 bool FSim::Travel(int Target)

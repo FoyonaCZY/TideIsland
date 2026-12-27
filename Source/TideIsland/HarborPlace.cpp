@@ -104,6 +104,12 @@ FNow StateOf(const FSim& G,const FTILand& L,const FTIPlace& B,const Tide::FRunPl
     if(Plans[B.Kind].Jobs&&!B.Jobs&&!Sells(B.Kind)){bool Off=false;for(const auto& R:L.People)Off|=R.Work==B.Id&&R.Resting;return {Off?TEXT("休息日"):TEXT("缺人"),Blush,Brick};}
     if(IsHome(B.Kind)){const int Free=B.Capacity()-L.Occupants(B.Id);return Free>0?FNow{TEXT("空床 ")+N(Free),Butter,Umber}:FNow{TEXT("已满"),Leaf,Pine};}
     if(B.Kind==Field)return B.Crop<0?FNow{TEXT("空地"),Butter,Umber}:B.Ripe()?FNow{TEXT("可收获"),Leaf,Pine}:FNow{TEXT("生长中"),Leaf,Pine};
+    if(B.Kind==Phosphate&&B.Delivered>=420*B.Level)return {TEXT("矿脉已采空"),Blush,Brick};
+    if((B.Kind==Offices||B.Kind==DataCentre||B.Kind==Shipyard)&&!B.Status.IsEmpty())
+    {
+        const bool Bad=B.Status.StartsWith(TEXT("缺"));
+        return {B.Status,Bad?Blush:Leaf,Bad?Brick:Pine};
+    }
     if(Makes(B.Kind)&&!Sells(B.Kind)&&Plan.Item>=0)
     {
         switch(Plan.Hold)
@@ -375,6 +381,12 @@ double MakerBody(AHarborHUD& UI,const FPanel& S,double Y,double Bottom,const FSi
         Y+=50;
     }
     if(const auto Hold=HoldText(G,L,B,Plan);!Hold.Text.IsEmpty()){FArrive In(UI,2,S.Since);Trouble(UI,X,Y,W,58,Hold.Icon,Hold.Text,Hold.Why,Hold.Fix);Y+=68;}
+    if(B.Kind==Phosphate)
+    {
+        FArrive In(UI,3,S.Since);const int Cap=420*B.Level,Left=FMath::Max(0,Cap-B.Delivered);
+        if(!Left){Trouble(UI,X,Y,W,58,Warn,TEXT("矿脉已采空"),B.Level<3?TEXT("升级可勘探深层矿脉"):TEXT("原址已退化为贫瘠地块"),FFix());Y+=68;}
+        else {UI.Round(X,Y,W,48,15,Soft,.75);UI.Txt(TEXT("剩余矿藏"),X+14,Y+24,14.5,Muted);UI.Txt(FString::Printf(TEXT("%d / %d 箱"),Left,Cap),X+W-14,Y+24,16,Left<80?Brick:Pine,2,0,1,true);Y+=58;}
+    }
     if((B.Kind==Farm||B.Kind==Greenhouse)&&!B.Owner)
     {
         FArrive In(UI,3,S.Since);
@@ -514,7 +526,7 @@ double UtilityBody(AHarborHUD& UI,const FPanel& S,double Y,double Bottom,const F
         return Y;
     }
     // Warehouse
-    for(int I=0;I<GrainSeed;++I)Add(Goods[I].Label,L.Stocks[I]);Compact(Users);
+    for(int I=0;I<CountItems;++I)if(Storable(I))Add(Goods[I].Label,L.Stocks[I]);Compact(Users);
     {FArrive In(UI,1,S.Since);Y=Gauge(UI,X,Y,W,uint32(B.Id)*8+4,TEXT("库存"),L.StockTotal(),L.StockCap(),Crate,Sea,Users,TEXT(""));}
     FArrive In(UI,2,S.Since);
     int Coming=0;for(const auto& C:G.S.Cargo)if(C.To==L.Id)Coming+=C.Qty;for(const auto& C:G.S.Supply.Coming)if(C.Island==L.Id)Coming+=C.Qty;
@@ -624,6 +636,11 @@ double CivicBody(AHarborHUD& UI,const FPanel& S,double Y,double Bottom,const FSi
         const double Most=FMath::Max3(1,Have,Need)*1.04,Bar=W-104;UI.Round(X+78,Y+24,Bar,16,7,Fresh);UI.Round(X+78,Y+24,FMath::Max(8.,Bar*Have/Most),16,7,Have<Need?Coral:Mint);if(Mine>0)UI.Round(X+78,Y+24,FMath::Max(8.,Bar*Mine/Most),16,7,Sea);UI.Round(X+76.5+Bar*Need/Most,Y+19,3,26,1.5,Ink);
         if(Mine>0)UI.Txt(TEXT("本处 ")+N(Mine),X+78,Y+62,15.5,Pine,0,0,1,true);UI.Txt(TEXT("全国 ")+N(Have)+TEXT(" / ")+N(Need),X+W-20,Y+62,15.5,Have<Need?Brick:Muted,2,0,1,true);Y+=98;
     }
+    if((B.Kind==Offices||B.Kind==DataCentre||B.Kind==Shipyard)&&!B.Status.IsEmpty())
+    {
+        FArrive In(UI,1,S.Since);const bool Bad=B.Status.StartsWith(TEXT("缺"));
+        UI.Round(X,Y,W,52,15,Bad?Blush:Leaf,.85);UI.Icon(Bad?Warn:Dollar,X+28,Y+26,30);UI.Txt(B.Status,X+54,Y+26,16,Bad?Brick:Pine,0,W-68,1,true);Y+=62;
+    }
     {
         FArrive In(UI,2,S.Since);const auto Bill=CostOf(G,B.Kind,10);const double Cw=(W-8)*.5;(void)Bill;const int Day=FMath::RoundToInt32(B.CostPerDay()*BudgetFactor(G,B.Kind)),Pay=[&]{int Sum=0;for(const auto& R:L.People)if(R.Work==B.Id)Sum+=R.Wage;return Sum;}();
         auto Tile=[&](int I,int Icon,const TCHAR* Label,const FString& Value){UI.Round(X+I*(Cw+8),Y,Cw,58,15,Soft,.75);UI.Icon(Icon,X+I*(Cw+8)+28,Y+29,34);UI.Txt(Label,X+I*(Cw+8)+52,Y+18,13.5,Muted);UI.Txt(Value,X+I*(Cw+8)+52,Y+39,17.5,Brick,0,Cw-60,1,true);};
@@ -635,7 +652,7 @@ double CivicBody(AHarborHUD& UI,const FPanel& S,double Y,double Bottom,const FSi
     }
     if(Plans[B.Kind].Jobs&&Y+100<Bottom){FArrive In(UI,4,S.Since);Y=Crew(UI,X,Y,W,G,L,B)+6;}
     {
-        FArrive In(UI,5,S.Since);struct FWay {int Kind;EPage Page;int Tab,Icon;const TCHAR* Text;};static const FWay Ways[]={{Airport,EPage::Tourism,1,Plane,TEXT("航线")},{ControlTower,EPage::Transit,0,Radar,TEXT("飞越费")},{CargoPort,EPage::Trade,0,Container,TEXT("出口")},{BoxYard,EPage::Trade,0,Container,TEXT("出口")},{CruisePier,EPage::Tourism,1,Ship,TEXT("邮轮")},{CableStation,EPage::Transit,0,Wifi,TEXT("电缆")},{LaunchPad,EPage::Transit,0,Rocket,TEXT("发射")},{Patrol,EPage::Transit,0,Harbor::Fish,TEXT("渔权")},{Capitol,EPage::Politics,1,Law,TEXT("法令")},{Assembly,EPage::Politics,0,Harbor::Vote,TEXT("派系")},{Embassy,EPage::Abroad,0,EmbassyIcon,TEXT("外交")},{CentralBank,EPage::Treasury,2,Harbor::Bank,TEXT("央行")},{BankHouse,EPage::Treasury,3,Harbor::Bank,TEXT("债务")},{TvStation,EPage::News,0,Newspaper,TEXT("新闻")},{Stadium,EPage::Team,0,Rugby,TEXT("国家队")},{PostOffice,EPage::Stamps,0,Harbor::Stamp,TEXT("邮票")},{Station,EPage::Tourism,0,Boat,TEXT("游客")},{Hall,EPage::Journal,0,Trophy,TEXT("目标")},{School,EPage::Treasury,0,SchoolCap,TEXT("教育预算")},{Hospital,EPage::Treasury,0,HospitalIcon,TEXT("医疗预算")},{Police,EPage::Treasury,0,PoliceIcon,TEXT("治安预算")}};
+        FArrive In(UI,5,S.Since);struct FWay {int Kind;EPage Page;int Tab,Icon;const TCHAR* Text;};static const FWay Ways[]={{Airport,EPage::Tourism,1,Plane,TEXT("航线")},{ControlTower,EPage::Transit,0,Radar,TEXT("飞越费")},{CargoPort,EPage::Trade,0,Container,TEXT("出口")},{BoxYard,EPage::Trade,0,Container,TEXT("出口")},{Shipyard,EPage::Trade,0,Ship,TEXT("出口")},{CruisePier,EPage::Tourism,1,Ship,TEXT("邮轮")},{CableStation,EPage::Transit,0,Wifi,TEXT("电缆")},{DataCentre,EPage::Transit,0,Wifi,TEXT("电缆")},{Offices,EPage::Economy,0,Trend,TEXT("经济")},{LaunchPad,EPage::Transit,0,Rocket,TEXT("发射")},{Patrol,EPage::Transit,0,Harbor::Fish,TEXT("渔权")},{Capitol,EPage::Politics,1,Law,TEXT("法令")},{Assembly,EPage::Politics,0,Harbor::Vote,TEXT("派系")},{Embassy,EPage::Abroad,0,EmbassyIcon,TEXT("外交")},{CentralBank,EPage::Treasury,2,Harbor::Bank,TEXT("央行")},{BankHouse,EPage::Economy,4,Harbor::Bank,TEXT("银行")},{TvStation,EPage::News,0,Newspaper,TEXT("新闻")},{Stadium,EPage::Team,0,Rugby,TEXT("国家队")},{PostOffice,EPage::Stamps,0,Harbor::Stamp,TEXT("邮票")},{Station,EPage::Tourism,0,Boat,TEXT("游客")},{Hall,EPage::Journal,0,Trophy,TEXT("目标")},{School,EPage::Treasury,0,SchoolCap,TEXT("教育预算")},{Hospital,EPage::Treasury,0,HospitalIcon,TEXT("医疗预算")},{Police,EPage::Treasury,0,PoliceIcon,TEXT("治安预算")}};
         for(const auto& Way:Ways)if(Way.Kind==B.Kind){UI.Button(X,Y,W,44,Way.Text,TEXT("Page"),int(Way.Page),Way.Tab,Primary,Way.Icon);Y+=54;break;}
     }
     (void)Dept;(void)Pages;return Y;
@@ -812,7 +829,7 @@ void PlaceScreen(AHarborHUD& UI)
     else if(Sells(B.Kind))Y=ShopBody(UI,S,B.Private()?FirmBody(UI,S,Y,G,L,B):Y,Bottom,G,L,B);
     else if(Makes(B.Kind)&&Look.Plan.Item>=0)Y=MakerBody(UI,S,B.Private()?FirmBody(UI,S,Y,G,L,B):Y,Bottom,G,L,B,Look.Plan);
     else if(B.Kind==Well||B.Kind==Wind||B.Kind==Solar||B.Kind==Recycle||B.Kind==Warehouse)Y=UtilityBody(UI,S,B.Private()?FirmBody(UI,S,Y,G,L,B):Y,Bottom,G,L,B);
-    else if(ServiceOf(B.Kind)>=0||B.Kind==Hall||B.Kind==ControlTower||B.Kind==LaunchPad||B.Kind==Capitol||B.Kind==Assembly||B.Kind==Embassy||B.Kind==CentralBank||B.Kind==BankHouse||B.Kind==TvStation||B.Kind==Offices||B.Kind==PostOffice||B.Kind==DataCentre||B.Kind==Landfill)Y=CivicBody(UI,S,B.Private()?FirmBody(UI,S,Y,G,L,B):Y,Bottom,G,L,B);
+    else if(ServiceOf(B.Kind)>=0||B.Kind==Hall||B.Kind==ControlTower||B.Kind==LaunchPad||B.Kind==Capitol||B.Kind==Assembly||B.Kind==Embassy||B.Kind==CentralBank||B.Kind==BankHouse||B.Kind==TvStation||B.Kind==Offices||B.Kind==PostOffice||B.Kind==DataCentre||B.Kind==Shipyard||B.Kind==Landfill)Y=CivicBody(UI,S,B.Private()?FirmBody(UI,S,Y,G,L,B):Y,Bottom,G,L,B);
     else Y=StreetBody(UI,S,B.Private()?FirmBody(UI,S,Y,G,L,B):Y,Bottom,G,L,B);
     Y=Feet(UI,S,Y,G,L,B);
     PanelEnds(UI,S,Y);

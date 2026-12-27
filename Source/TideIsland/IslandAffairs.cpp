@@ -61,7 +61,13 @@ const TArray<FAffair>& Affairs()
     {TEXT("后台漏洞"),TEXT("少年黑客"),104,Wifi,TEXT("您好，我昨天不小心进了你们国库的后台，密码是 123456。我什么也没动，就把字体改好看了一点。"),
       {{TEXT("聘为顾问"),{{GainFaction,6,Youth},{GainTrust,3},{GainYuan,-60}},100,{},TEXT("新密码很安全，孟行长已经被锁在外面两次。")},{TEXT("通知家长"),{{GainMood,2}},100,{},TEXT("他妈妈也觉得字体好看。")},{TEXT("移交警局"),{{GainFaction,-6,Youth},{GainFaction,2,Elders}},100,{},TEXT("警察到了以后，请他顺便看了下打印机。")}},3},
     {TEXT("灯塔交接"),TEXT("守塔人老秦"),130,Lighthouse,TEXT("我守了三十一年灯塔，今年退休。没人愿意接，年轻人说上面没信号。您看是装个自动的，还是再找找？"),
-      {{TEXT("改自动灯"),{{GainYuan,-180},{GainTrust,2}},100,{},TEXT("他每天晚上还是上去看一眼，说机器没有他准。")},{TEXT("留任带徒"),{{GainFaction,6,Elders},{GainFaction,3,Fishers}},65,{{GainTrust,-3},{GainFaction,-3,Fishers}},TEXT("徒弟是毛毛的表弟，第一天就把早饭烤糊了，灯倒是亮着。"),TEXT("徒弟睡着了，灯灭了一晚，有条船绕着我们转了三圈。")}},2,Beacon}
+      {{TEXT("改自动灯"),{{GainYuan,-180},{GainTrust,2}},100,{},TEXT("他每天晚上还是上去看一眼，说机器没有他准。")},{TEXT("留任带徒"),{{GainFaction,6,Elders},{GainFaction,3,Fishers}},65,{{GainTrust,-3},{GainFaction,-3,Fishers}},TEXT("徒弟是毛毛的表弟，第一天就把早饭烤糊了，灯倒是亮着。"),TEXT("徒弟睡着了，灯灭了一晚，有条船绕着我们转了三圈。")}},2,Beacon},
+    {TEXT("地下换汇"),TEXT("孟行长"),4,Harbor::Bank,TEXT("码头边那家杂货铺，买一包盐能顺便换两千美元，汇率比央行牌价高一截。店主说他只是找零找错了。"),
+      {{TEXT("查封没收"),{{GainDollars,180},{GainFaction,-5,Merchants},{GainTrust,2}},100,{},TEXT("搜出三本账，记在烟盒背面，字还挺工整。")},{TEXT("招安设点"),{{GainYuan,-90},{GainTrust,4},{GainFaction,3,Merchants}},100,{},TEXT("杂货铺挂上了特许代兑牌，盐反而卖断货了。")},{TEXT("睁一只眼"),{{GainFaction,4,Merchants},{GainMood,2}},100,{},TEXT("孟行长每天路过都咳嗽一声，店主就给他递根冰棍。")}},3},
+    {TEXT("夜半快艇"),TEXT("海关关长"),67,Harbor::Boat,TEXT("昨晚截住一条没开灯的快艇，一船免税洋酒和罐头。船老大说是给表舅祝寿的，表舅今年过第四次八十大寿了。"),
+      {{TEXT("补税放行"),{{GainYuan,260},{GainFaction,-3,Merchants}},100,{},TEXT("他刷卡付的税，积分还换了一把伞。")},{TEXT("扣货充公"),{{GainGoods,18,Tide::CannedFish},{GainTrust,4},{GainFaction,-6,Merchants}},100,{},TEXT("食堂连吃两周罐头，海关的猫胖了一圈。")},{TEXT("严查海岸"),{{GainYuan,-140},{GainTrust,6},{GainFaction,3,Workers}},100,{},TEXT("装了三盏探照灯，夜钓的大爷以为开了夜市。")}},3},
+    {TEXT("炒椰子热"),TEXT("大鹏"),5,Harbor::Flame,TEXT("不知谁传出去的，说咱们的双黄椰子能招财。现在一颗炒到八百块，好几个工人请假去爬树了，连认购券都印出来了。"),
+      {{TEXT("挂牌征税"),{{GainYuan,280},{GainFaction,-4,Merchants}},75,{{GainMood,-3},{GainTrust,-3}},TEXT("收上来一笔印花税，热度三天就退了。"),TEXT("泡沫当天就破了，树底下堆满没人要的椰子。")},{TEXT("平价投放"),{{GainYuan,-150},{GainTrust,4},{GainMood,3}},100,{},TEXT("菜市场摆满十块钱一颗的椰子，黄牛连夜改卖贝壳。")},{TEXT("顺其自然"),{{GainDollars,140},{GainFaction,-3,Workers}},65,{{GainMood,-4},{GainFaction,-4,Elders}},TEXT("外地客商买走两船，真付了美元。"),TEXT("最后接盘的是大鹏，他现在顿顿喝椰子水。")}},2}
     };
     return List;
 }

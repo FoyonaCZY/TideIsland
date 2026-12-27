@@ -35,12 +35,15 @@ void Overview(AHarborHUD& UI,double X,double Y)
     UI.Card(X+24,Y+475,680,206,20);UI.Txt(TEXT("失业率"),X+48,Y+501,17,Muted,0,0,1,true);Trail(UI,X+48,Y+520,632,140,Q.IdleLog,Coral,.1,TEXT("%"),1);
     // What pushed prices in the last four weeks
     UI.Card(X+720,Y+255,472,426,20);UI.Txt(TEXT("物价成因"),X+746,Y+284,19,Ink,0,0,1,true);UI.Txt(TEXT("近 28 天"),X+1168,Y+284,15,Muted,2);
-    static const int Icons_[CountPushes]={Friends,Cottage,Container,Coin,Basket,Harbor::Bank};double Most=.01;for(int I=0;I<CountPushes;++I)Most=FMath::Max(Most,FMath::Abs(PushOf(G,I)));
+    static const int Icons_[CountPushes]={Friends,Cottage,Container,Coin,Basket,Harbor::Bank};
+    static const TCHAR* PushTips[CountPushes]={TEXT("工资增速超出产出增长的部分"),TEXT("住房紧张带动的房租与店租涨跌"),TEXT("汇率涨跌、关税高低与海外物价传导"),TEXT("印钞与高比例强制结汇投放的贝元"),TEXT("总需求冷热与放开限价后的补涨"),TEXT("政策利率对信贷与通胀预期的抑制")};
+    double Most=.01;for(int I=0;I<CountPushes;++I)Most=FMath::Max(Most,FMath::Abs(PushOf(G,I)));
     for(int I=0;I<CountPushes;++I)
     {
         const double V=PushOf(G,I),U=Y+312+I*59,Mid=X+982;UI.Icon(Icons_[I],X+762,U+27,34);UI.Txt(PushNames[I],X+788,U+27,17.5,Ink,0,0,1,true);
         UI.Rect(Mid,U+8,1.2,38,Rule);const double Long=FMath::Abs(V)/Most*92*UI.Fade;if(Long>1)UI.Round(V>0?Mid+2:Mid-Long-1,U+17,Long,20,6,V>0?Coral:Sea);
         UI.Txt(Swung(V),X+1168,U+27,17,V>.0005?Brick:V<-.0005?Pine:Muted,2,0,1,true);
+        UI.Hit(X+736,U+4,440,48,NAME_None,0,0,PushTips[I]);
     }
 }
 void Firms(AHarborHUD& UI,double X,double Y)
@@ -112,7 +115,8 @@ void Banks(AHarborHUD& UI,double X,double Y)
     UI.Card(X+24,Y+163,572,238,20);UI.Icon(Harbor::Bank,X+66,Y+206,50);UI.Txt(TEXT("银行信心"),X+102,Y+206,20,Ink,0,0,1,true);
     UI.Txt(Shut?FString::Printf(TEXT("停业 %d 天"),Q.Shut-S.Day+1):N(Q.Trust),X+572,Y+206,24,Shut||Q.Trust<40?Red:Q.Trust<60?Brick:Pine,2,0,1,true);UI.Meter(X+48,Y+240,524,10,Q.Trust*.01,Q.Trust<40?Red:Q.Trust<60?Gold:Jade,Rule);
     double U=Y+262;for(const auto& [Name,V]:{TPair<const TCHAR*,int>(TEXT("存款"),In),TPair<const TCHAR*,int>(TEXT("贷款"),Out),TPair<const TCHAR*,int>(TEXT("自有资本"),Q.Capital)})U+=Fact(UI,X+48,U,524,-1,Name,Tens(V),V<0?Brick:Ink)+3;
-    UI.Card(X+612,Y+163,580,112,20);UI.Icon(Percent,X+652,Y+219,42);UI.Txt(TEXT("利率"),X+682,Y+207,18,Ink,0,0,1,true);UI.Txt(N(S.Treasury.Rate)+TEXT("%"),X+682,Y+232,16,Muted,0,0,1,true);Notches(UI,X+760,Y+206,406,0,20,1,S.Treasury.Rate,TEXT("SetRate"),0,S.Treasury.Rate>12?Coral:Sea);
+    const double Real=RealRate(G);
+    UI.Card(X+612,Y+163,580,112,20);UI.Icon(Percent,X+652,Y+219,42);UI.Txt(TEXT("利率"),X+682,Y+207,18,Ink,0,0,1,true);UI.Txt(N(S.Treasury.Rate)+TEXT("%"),X+682,Y+232,16,Muted,0,0,1,true);UI.Txt(FString::Printf(TEXT("实际利率 %+.1f%%"),Real),X+1166,Y+184,14,Real<-2.?Brick:Muted,2,0,1,true);Notches(UI,X+760,Y+206,406,0,20,1,S.Treasury.Rate,TEXT("SetRate"),0,S.Treasury.Rate>12?Coral:Sea);
     UI.Card(X+612,Y+289,580,112,20);UI.Icon(Padlock,X+652,Y+345,40);UI.Txt(TEXT("准备金"),X+682,Y+333,18,Ink,0,0,1,true);UI.Txt(N(Q.Hold)+TEXT("%"),X+682,Y+358,16,Muted,0,0,1,true);Notches(UI,X+760,Y+332,406,5,60,5,Q.Hold,TEXT("SetHold"),0);
     UI.Card(X+24,Y+415,572,266,20);UI.Txt(TEXT("贷款余额"),X+48,Y+442,17,Muted,0,0,1,true);UI.Txt(TEXT("可贷 ")+Tens(Room),X+572,Y+442,16,Room?Pine:Brick,2,0,1,true);Trail(UI,X+48,Y+462,524,196,Q.LoanLog,Blue,10);
     // The largest debtors
@@ -160,19 +164,22 @@ void Regime(AHarborHUD& UI,double X,double Y)
 }
 // ---- the desk
 struct FLine {FString Name,Value;uint32 Tint=Ink;};
-int OfferIcon(int Kind){static const int Icons_[CountOffers]={Globe,Handshake,Coin,Heart,Friends,Plane,Megaphone,Harbor::Bank};return Icons_[FMath::Clamp(Kind,0,CountOffers-1)];}
+int OfferIcon(int Kind){static const int Icons_[CountOffers]={Globe,Handshake,Coin,Heart,Friends,Plane,Arrows,Container,Gear,Megaphone,Harbor::Bank};return Icons_[FMath::Clamp(Kind,0,CountOffers-1)];}
 TArray<FLine> Terms(const FSim& G,const FTIOffer& Q)
 {
-    TArray<FLine> Out;const auto& L=G.S.Lands[0];const auto* R=L.Person(Q.Person);
+    TArray<FLine> Out;const auto& L=G.S.Lands[0];const auto* R=L.Person(Q.Person);const int C=FMath::Clamp(Q.Country,0,int(CountCountries)-1);
     auto Add=[&](const TCHAR* Name,const FString& Value,uint32 Tint=Ink){Out.Add({Name,Value,Tint});};
     switch(Q.Kind)
     {
-    case OfferBuilder:Add(TEXT("投资方"),CountryNames[Q.Country]);Add(TEXT("土地款"),TEXT("+")+Dollars(Q.Money),Pine);Add(TEXT("新增岗位"),N(Q.Many));Add(TEXT("利润"),TEXT("汇往海外"),Brick);break;
+    case OfferBuilder:Add(TEXT("投资方"),CountryNames[C]);Add(TEXT("土地款"),TEXT("+")+Dollars(Q.Money),Pine);Add(TEXT("新增岗位"),N(Q.Many));Add(TEXT("利润"),TEXT("汇往海外"),Brick);break;
     case OfferLoan:Add(TEXT("申请人"),R?R->Name:FString(TEXT("–")));Add(TEXT("贷款"),Tens(Q.Money));Add(TEXT("预计回本"),N(HoursOf(Prospect(G,L,Q.Building,L.Dock+FIntPoint(6,0)).Days()))+TEXT(" 天"));Add(TEXT("倒闭时"),TEXT("国库代偿"),Brick);break;
     case OfferBuyout:{Add(TEXT("出价"),TEXT("+")+Tens(Q.Money),Pine);const auto* Shop=ShopAt(G.S,Q.Place);if(Shop&&Shop->Past.Num())Add(TEXT("昨日利润"),Swing(Shop->Past[0].Net()/10),GoodBad(Shop->Past[0].Net()));Add(TEXT("工人派系"),TEXT("−2"),Brick);break;}
     case OfferRescue:{const auto* F=FirmAt(G.S,Q.Place);Add(TEXT("补贴"),TEXT("−")+Tens(Q.Money),Brick);if(F){Add(TEXT("连续亏损"),N(F->Red)+TEXT(" 天"),Brick);Add(TEXT("日亏损"),Tens(FMath::Abs(FMath::RoundToInt32(FirmProfit(*F)))),Brick);}Add(TEXT("涉及员工"),N(Q.Many)+TEXT(" 人"));break;}
-    case OfferWorkers:Add(TEXT("来源"),CountryNames[Q.Country]);Add(TEXT("人数"),N(Q.Many)+TEXT(" 人"));Add(TEXT("民营工资"),TEXT("−3%"));Add(TEXT("工人派系"),TEXT("−4"),Brick);break;
-    case OfferCharter:Add(TEXT("客源"),CountryNames[Q.Country]);Add(TEXT("包机费"),TEXT("+")+Dollars(Q.Money),Pine);Add(TEXT("客流"),TEXT("+45%，5 天"));break;
+    case OfferWorkers:Add(TEXT("来源"),CountryNames[C]);Add(TEXT("人数"),N(Q.Many)+TEXT(" 人"));Add(TEXT("民营工资"),TEXT("−3%"));Add(TEXT("工人派系"),TEXT("−4"),Brick);break;
+    case OfferCharter:Add(TEXT("客源"),CountryNames[C]);Add(TEXT("包机费"),TEXT("+")+Dollars(Q.Money),Pine);Add(TEXT("客流"),TEXT("+45%，5 天"));break;
+    case OfferSwap:Add(TEXT("合作方"),CountryNames[C]);Add(TEXT("即期入账"),TEXT("+")+Dollars(Q.Money),Pine);Add(TEXT("远期归还"),TEXT("−")+Dollars(Q.Many),Brick);Add(TEXT("还款节奏"),TEXT("每日 $800"));break;
+    case OfferTariff:Add(TEXT("谈判方"),CountryNames[C]);Add(TEXT("关税下调"),N(TaxOf(G,TaxCustoms))+TEXT("% → ")+N(Q.Many)+TEXT("%"));Add(TEXT("采购订单"),TEXT("+")+Dollars(Q.Money),Pine);Add(TEXT("驳回"),TEXT("出口遭报复关税"),Brick);break;
+    case OfferUpgrade:{Add(TEXT("合资方"),CountryNames[C]);Add(TEXT("外资投入"),TEXT("+")+Dollars(Q.Money),Pine);if(const auto* B=L.ById(Q.Place))Add(TEXT("产线等级"),N(B->Level)+TEXT(" → ")+N(B->Level+1),Pine);Add(TEXT("工期"),TEXT("减半立即开工"));break;}
     case OfferStrike:Add(TEXT("公务员日薪"),Tens(L.Salary)+TEXT(" → ")+Tens(Q.Many));Add(TEXT("驳回"),TEXT("国营单位停工 3 天"),Brick);break;
     default:Add(TEXT("注资"),TEXT("−")+Tens(Q.Money),Brick);Add(TEXT("银行信心"),N(G.S.Economy.Trust),Brick);Add(TEXT("国民存款"),Tens(Deposits(G)));break;
     }

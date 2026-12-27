@@ -122,6 +122,7 @@ static int Weigh(const FSim& G,const FTown& T,int Faction,TArray<FFaithPart>* Pa
     case Merchants:
         Add(Fit((14-TaxOf(G,TaxTrade))*.9,-20,12),TEXT("企业税"));Add(Fit((10-TaxOf(G,TaxCustoms))*.35,-12,4),TEXT("关税"));Add(Fit(T.Guests/18.,0,10),TEXT("游客"));
         Add(Fit(T.Private*1.5,0,9),TEXT("私营企业"));Add((LevelOf(G,ServPorts)-2)*3,TEXT("港口航空"));Add(K[BankHouse]?4:0,TEXT("银行"));
+        Add(S.Treasury.Surrender>=75?-Fit((S.Treasury.Surrender-70)*.2,1,6):S.Treasury.Surrender<=30?3:0,S.Treasury.Surrender>=75?TEXT("强制结汇"):TEXT("自由留汇"));
         Add(Q.Entry==EntryNone?-16:Q.Entry==EntryLots?-3:0,Q.Entry==EntryNone?TEXT("禁止民间投资"):TEXT("投资审批"));Add(-5*Q.Cap,TEXT("物价管制"));Add(Q.OnePay?-4:0,TEXT("工资管制"));break;
     case Greens:
         Add(Fit((S.Sea.Reef-66)*.4,-22,10),TEXT("珊瑚"));Add(Fit((T.Clean-72)*.3,-16,7),TEXT("环境"));Add(-Fit(4.*K[Diesel],0,13),TEXT("柴油电厂"));
@@ -133,6 +134,7 @@ static int Weigh(const FSim& G,const FTown& T,int Faction,TArray<FFaithPart>* Pa
     default:
         Add(Fit((Covered(G,ServHealth)-.7)*20.,-11,6),TEXT("医疗"));Add(K[Assembly]?6:0,TEXT("会堂"));Add(Fit(K[Park]*2.-Heads/45.,-5,6),TEXT("公园"));
         Add(-Fit(2.5*K[HighRise],0,10),TEXT("高楼"));Add(-10*FMath::Min(1,K[Casino]),TEXT("赌场"));Add((BudgetOf(G,BudgetWelfare)-50)*.13,TEXT("福利"));Add(-Fit(Bills*80.,0,8),TEXT("公共服务收费"));
+        Add(RealRate(G)<-3.?-Fit((-RealRate(G)-3.)*.6,1,6):0,TEXT("存款缩水"));
         Add(T.Guests>T.People?-Fit((T.Guests/Heads-1.)*9.,1,12):0,TEXT("游客过载"));break;
     }
     for(int I=0;I<CountLaws;++I)if(LawOn(G,I))Add(Laws[I].Likes[Faction],Laws[I].Name);

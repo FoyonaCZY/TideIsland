@@ -79,7 +79,7 @@ namespace Tide
 struct FSim;
 struct FBill;
 enum EPush : int { PushWages, PushRent, PushAbroad, PushMoney, PushDemand, PushRate, CountPushes };
-enum EOffer : int { OfferBuilder, OfferLoan, OfferBuyout, OfferRescue, OfferWorkers, OfferCharter, OfferStrike, OfferBank, CountOffers };
+enum EOffer : int { OfferBuilder, OfferLoan, OfferBuyout, OfferRescue, OfferWorkers, OfferCharter, OfferSwap, OfferTariff, OfferUpgrade, OfferStrike, OfferBank, CountOffers };
 enum EEntry : int { EntryFree, EntryLots, EntryNone };     // anybody, only on lots the state has named, nobody
 constexpr int Vacant=-2;                                    // owner of a place that went out of business
 extern const TCHAR* PushNames[CountPushes];
@@ -101,6 +101,9 @@ double HomesTaken(const FTILand& L);                        // share of the beds
 struct FProspect {double Profit=0;int Cost=0;double Days()const{return Profit>.1?Cost/Profit:999.;}};
 FProspect Prospect(const FSim& G,const FTILand& L,int Kind,FIntPoint Cell);
 double Patience(const FSim& G,const FTILand& L,int Kind=-1);            // days an investor is ready to wait for the money
+int BestCropFor(const FSim& G,const FTILand& L,int Kind,int Day,int Air); // crop that brings a farm the best return
+double RealRate(const FSim& G);                                         // annualised policy rate less recent inflation, in percent points
+bool HasCentralBank(const FSim& G);                                     // a staffed central bank stands
 void Earn(FSim& G,int Place,int Tens);
 void Spend(FSim& G,int Place,int Tens);
 void EarnAbroad(FSim& G,int Why,int Tens);                  // dollars somebody other than the state earned. The central bank takes them all

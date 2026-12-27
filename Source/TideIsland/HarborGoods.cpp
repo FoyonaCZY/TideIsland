@@ -23,12 +23,12 @@ int Bite(int I)
     using namespace Tide;
     return I==Stew?55:I==Pie||I==Sandwich?48:I==Juice||I==Bread||I==Cheese?30:I==Carrot||I==Tomato||I==Berry||I==Melon||I==Milk||I==Honey||I==Preserve?16:0;
 }
-bool Loose(int I){return I<Tide::GrainSeed;} // can lie in the warehouse and be sold
+bool Loose(int I){return Tide::Storable(I);} // can lie in the warehouse and be sold
 struct FSpare {int Item,Store,Bag;int Qty()const{return Store+Bag;}};
 TArray<FSpare> Spares(const FSim& G,const FTILand& L)
 {
     TArray<FSpare> Out;
-    for(int I=0;I<Tide::GrainSeed;++I)
+    for(int I=0;I<Tide::CountItems;++I)if(Loose(I))
     {
         const int Keep=Tide::KeepBack(G,L,I),Store=FMath::Max(0,L.Stocks[I]-Keep),Bag=Bite(I)?0:FMath::Max(0,G.S.Pack[I]-FMath::Max(0,Keep-L.Stocks[I]));
         if(Store+Bag>0)Out.Add({I,Store,Bag});
@@ -85,16 +85,16 @@ void Counts(AHarborHUD& UI,double CX,double Y,int Bag,int Store,bool Personal)
 }
 void Shelf(AHarborHUD& UI,double X,double Y,double W,double H,const FSim& G,const FTILand& L,const TArray<int>& Items)
 {
-    auto& P=*UI.Captain;constexpr int Per=9;const double Cell=W/Per,Row=H/4;
-    for(int K=0;K<Items.Num()&&K<Per*4;++K)
+    auto& P=*UI.Captain;const bool Dense=Items.Num()>36;const int Per=Dense?10:9,Rows=Dense?5:4;const double Cell=W/Per,Row=H/Rows;
+    for(int K=0;K<Items.Num()&&K<Per*Rows;++K)
     {
-        const int I=Items[K];const double A=X+(K%Per)*Cell,U=Y+(K/Per)*Row,Cw=Cell-7,Ch=Row-7;
+        const int I=Items[K];const double A=X+(K%Per)*Cell,U=Y+(K/Per)*Row,Cw=Cell-6,Ch=Row-6;
         FArrive In(UI,1+K/Per+K%Per/4,UI.PageSince);
         const bool On=P.Pick==I,Have=G.S.Pack[I]||L.Stocks[I];const double Over=Haul.Moving?0.:UI.Hover(A,U,Cw,Ch,TEXT("Select"),I),Down=UI.Push(TEXT("Select"),I),Q=U-Over*2.5+Down*2;
         if(On)UI.Round(A-2.5,Q-2.5,Cw+5,Ch+5,17,Sea);else if(Over>.02)UI.Shade(A,Q,Cw,Ch,15,.12*Over);
         UI.Round(A,Q,Cw,Ch,15,On?Leaf:Over>.02?Fresh:Soft,On||Over>.02?1.:Have?.75:.4);
-        UI.Good(I,A+Cw*.5,Q+34,54+Over*4,Haul.Moving&&Haul.Item==I?.25:Have||On?1.:.38);UI.Txt(Tide::Goods[I].Label,A+Cw*.5,Q+Ch-33,13,Have||On?Ink:Ghost,1,Cw-4,1,true);
-        Counts(UI,A+Cw*.5,Q+Ch-14,G.S.Pack[I],L.Stocks[I],!Loose(I));
+        UI.Good(I,A+Cw*.5,Q+(Dense?26:34),(Dense?43:54)+Over*3,Haul.Moving&&Haul.Item==I?.25:Have||On?1.:.38);UI.Txt(Tide::Goods[I].Label,A+Cw*.5,Q+Ch-(Dense?26:33),Dense?12.2:13,Have||On?Ink:Ghost,1,Cw-4,1,true);
+        Counts(UI,A+Cw*.5,Q+Ch-(Dense?11:14),G.S.Pack[I],L.Stocks[I],!Loose(I));
         // Dear or cheap today
         if(Loose(I)&&Have){const int Share=100*L.Prices[I]/FMath::Max(1,Tide::Goods[I].Price)-100;if(FMath::Abs(Share)>=9){const double C=A+Cw-12,Cy=Q+13;UI.Dot(C,Cy,9,Share>0?Leaf:Blush);const int Way=Share>0?-1:1;UI.Stroke(C-4,Cy-Way*2,C,Cy+Way*2.4,2.2,Share>0?Pine:Brick);UI.Stroke(C,Cy+Way*2.4,C+4,Cy-Way*2,2.2,Share>0?Pine:Brick);}}
         if(G.S.Orders.ContainsByPredicate([&](const auto& O){return O.Good==I;})){UI.Dot(A+13,Q+13,9.5,Butter);UI.Icon(Mail,A+13,Q+13,14);}
@@ -170,7 +170,7 @@ void Detail(AHarborHUD& UI,double X,double Y,double H,const FSim& G,const FTILan
             UI.Round(C-19,Cy-13,38,26,13,Able?Sea:Soft,Able?.86+.14*A:.8);const double D=C+Way*(A*2.5);UI.Stroke(D-7,Cy,D+7,Cy,2.6,Able?White:Ghost);UI.Stroke(D+7*Way,Cy,D+2*Way,Cy-5,2.6,Able?White:Ghost);UI.Stroke(D+7*Way,Cy,D+2*Way,Cy+5,2.6,Able?White:Ghost);
         }
     }
-    else {Place(X+16,W-32,Pack,TEXT("背包"),Hand,Key+1);if(Item<=MelonSeed){UI.Icon(Clock,X+W-138,U+29,26);UI.Txt(N(GrowHours[Item-GrainSeed])+TEXT("h"),X+W-122,U+29.5,17,Ink,0,0,1,true);UI.Good(Item-GrainSeed,X+W-70,U+29,28);UI.Txt(TEXT("×")+N(Yields[Item-GrainSeed]),X+W-54,U+29.5,17,Ink,0,0,1,true);}}
+    else {Place(X+16,W-32,Pack,TEXT("背包"),Hand,Key+1);if(Item>=GrainSeed&&Item<=MelonSeed){UI.Icon(Clock,X+W-138,U+29,26);UI.Txt(N(GrowHours[Item-GrainSeed])+TEXT("h"),X+W-122,U+29.5,17,Ink,0,0,1,true);UI.Good(Item-GrainSeed,X+W-70,U+29,28);UI.Txt(TEXT("×")+N(Yields[Item-GrainSeed]),X+W-54,U+29.5,17,Ink,0,0,1,true);}}
     U+=67;
     // What it fetches
     int Way=0;const FString Tag=Free?Trend_(G,Item,Way):FString();
@@ -188,12 +188,13 @@ void Detail(AHarborHUD& UI,double X,double Y,double H,const FSim& G,const FTILan
     {
         if(Who.Num())Users(UI,X+16,U+2,W-32,Low-U,Who);
     }
-    else if(Item<=MelonSeed)
+    else if(Item>=GrainSeed&&Item<=MelonSeed)
     {
         const int Crop=Item-GrainSeed;UI.Good(Crop,X+48,U+34,60);static const TCHAR* When[]={TEXT("旱季 +1"),TEXT("换季 +1"),TEXT("雨季 +1"),TEXT("季末 +1")};const bool Now=FavoredSeason[Crop]==S.Crops();
         UI.Chip(X+92,U+18,96,When[FMath::Clamp(FavoredSeason[Crop],0,3)],Now?Leaf:Soft,Now?Pine:Muted,32);
     }
-    else UI.Icon(Harbor::Fish,X+48,U+34,56);
+    else if(Item==Bait)UI.Icon(Harbor::Fish,X+48,U+34,56);
+    else if(Who.Num())Users(UI,X+16,U+2,W-32,Low-U,Who);
     // How many
     U=Y+H-188;const int Top=FMath::Max(1,FMath::Min(99,FMath::Max(Hand,Free?Stored:0)));
     UI.Button(X+16,U,42,42,TEXT("−"),TEXT("Quantity"),0,-1,OnLight,-1,Q>1);UI.Txt(N(Q),X+90,U+21.5,24,Ink,1,58,1,true);UI.Button(X+122,U,42,42,TEXT("+"),TEXT("Quantity"),0,1,OnLight,-1,Q<99);
@@ -240,7 +241,7 @@ void GoodsScreen(AHarborHUD& UI)
     TArray<int> Items;
     for(int I=0;I<CountItems;++I)
     {
-        const bool In=P.Tab==InBag?G.S.Pack[I]>0:P.Tab==InStore?I<GrainSeed&&L.Stocks[I]>0:P.Tab==Seeds?I>=GrainSeed:P.Tab==Edible?Bite(I)>0&&G.S.Pack[I]+L.Stocks[I]>0:G.S.Pack[I]+L.Stocks[I]>0||I>=GrainSeed&&I<=TomatoSeed||P.Page==EPage::Shop||I==P.Pick&&P.Pick>0;
+        const bool In=P.Tab==InBag?G.S.Pack[I]>0:P.Tab==InStore?Loose(I)&&L.Stocks[I]>0:P.Tab==Seeds?I>=GrainSeed&&I<=Bait:P.Tab==Edible?Bite(I)>0&&G.S.Pack[I]+L.Stocks[I]>0:G.S.Pack[I]+L.Stocks[I]>0||I>=GrainSeed&&I<=TomatoSeed||P.Page==EPage::Shop||I==P.Pick&&P.Pick>0;
         if(In)Items.Add(I);
     }
     if(Items.IsEmpty())

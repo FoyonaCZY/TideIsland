@@ -3,6 +3,7 @@
 #include "HarborTrade.h"
 #include "IslandAbroad.h"
 #include "IslandModules.h"
+#include "IslandPolitics.h"
 #include "IslandSim.h"
 #include "IslandTreasury.h"
 #include "IslandEconomics.h"
@@ -22,7 +23,7 @@ double WorldPrice(const FSim& G,int Item)
 }
 int QuayRoom(const FSim& G)
 {
-    int Room=60;for(const auto& L:G.S.Lands)if(L.Owned)Room+=L.Total(Station)*30+L.Total(CargoPort)*160+L.Total(BoxYard)*40;
+    int Room=60;for(const auto& L:G.S.Lands)if(L.Owned)Room+=L.Total(Station)*30+L.Total(CargoPort)*160+L.Total(BoxYard)*40+L.Total(Shipyard)*35;
     return PactOn(G,MatterPortLoan)?Room*4/5:Room;
 }
 bool SetKeep(FSim& G,int Item,int Keep)
@@ -69,13 +70,19 @@ static void Fulfil(FSim& G)
 static void Offer(FSim& G)
 {
     auto& S=G.S;auto& Q=S.Trade;Q.Offers.RemoveAll([&](const auto& D){return S.Day>D.Due;});
-    if(S.Day<6||Q.Offers.Num()>=2||G.Roll(100)>=34)return;
+    const int Tariff=TaxOf(G,TaxCustoms);
+    // High tariff walls deter foreign buyers, while a competitive currency attracts orders.
+    const int Chance=FMath::Clamp(34-FMath::Max(0,Tariff-20)/2+FMath::RoundToInt32((S.Treasury.Course/800.-1.)*12.),14,52);
+    if(S.Day<6||Q.Offers.Num()>=2||G.Roll(100)>=Chance)return;
     // They ask for what we are known for, or for what we could be known for.
     TArray<int> May;for(int I=0;I<CountItems;++I)if(Exports(I)){int Made=0;for(const auto& L:S.Lands)if(L.Owned)Made+=L.Stocks[I];Made+=Q.Gone[I];if(Made>0)May.Add(I);}
     if(May.IsEmpty())return;
     FTIDeal D;D.Id=S.Next++;D.Item=May[G.Roll(May.Num())];D.Country=G.Roll(CountCountries);if(BondWith(G,D.Country)<-30)return;
     int Base=0;for(const auto& L:S.Lands)if(L.Owned)Base+=L.Stocks[D.Item];
-    D.Qty=FMath::Clamp((Base+Q.Gone[D.Item]*9)*(70+G.Roll(80))/100/10*10,20,600);D.Price=FMath::Max(1,FMath::RoundToInt32(WorldPrice(G,D.Item)*(1.18+G.Roll(20)*.01+BondWith(G,D.Country)*.001)));D.Due=S.Day+3;Q.Offers.Add(D);
+    const double Retaliation=FMath::Max(0,Tariff-22)*.004;
+    D.Qty=FMath::Clamp((Base+Q.Gone[D.Item]*9)*(70+G.Roll(80))/100/10*10,20,600);
+    D.Price=FMath::Max(1,FMath::RoundToInt32(WorldPrice(G,D.Item)*FMath::Max(.85,1.18+G.Roll(20)*.01+BondWith(G,D.Country)*.001-Retaliation)));
+    D.Due=S.Day+3;Q.Offers.Add(D);
     G.Log(FString::Printf(TEXT("%s发来长单：%s ×%d"),CountryNames[D.Country],Goods[D.Item].Label,D.Qty),true);++G.Revision;
 }
 double SelfFed(const FSim& G){return G.S.Trade.Fed*.01;}
@@ -124,8 +131,15 @@ struct FTradeModule final:FModule
             L.Stocks[Item]-=Qty;Q.Handled+=Qty;Q.Gone[Item]+=Qty;Q.Earned+=Dollars;SoldAbroad(G,Item,Qty,Dollars);G.Emit(EHappen::ExportSold,Item,Dollars,0,L.Dock,L.Id);
         }
         Q.Load=100*Q.Handled/FMath::Max(1,QuayRoom(G));
-        // Too much of one thing spoils its price, and it takes weeks to recover.
-        for(int Item=0;Item<CountItems;++Item)if(Exports(Item)){const int Calm=100+int(FMath::Sin(G.S.Day*.23+Item*1.7)*14.);Q.Market[Item]=FMath::Clamp(Q.Market[Item]+(Calm-Q.Market[Item])/8-FMath::Min(9,FMath::RoundToInt32(Q.Gone[Item]*Goods[Item].Price/900.)),35,180);}
+        // Too much of one thing spoils its price, and sustained tariff barriers invite mild counter-tariffs on our exports.
+        const int TariffDrag=TaxOf(G,TaxCustoms)>=35?1:0;
+        if(TariffDrag&&S.Day%7==0)for(int C=0;C<CountCountries;++C)if(BondWith(G,C)>-40)Warm(G,C,-1);
+        for(int Item=0;Item<CountItems;++Item)if(Exports(Item))
+        {
+            const int Calm=100+int(FMath::Sin(G.S.Day*.23+Item*1.7)*14.);
+            const int Drop=FMath::Min(9,FMath::RoundToInt32(Q.Gone[Item]*Goods[Item].Price/900.))+(Q.Gone[Item]>0?TariffDrag:0);
+            Q.Market[Item]=FMath::Clamp(Q.Market[Item]+(Calm-Q.Market[Item])/8-Drop,35,180);
+        }
         if(const int Meals=Q.OwnMeals+Q.ShippedMeals)Q.Fed=FMath::RoundToInt32(Q.Fed*.7+30.*Q.OwnMeals/Meals);
         Q.OwnMeals=Q.ShippedMeals=0;
     }

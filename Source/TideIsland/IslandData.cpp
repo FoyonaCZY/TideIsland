@@ -431,6 +431,6 @@ int FTIDay::OperatingNet()const
 }
 int FTISession::Population()const {int N=0;for(auto& L:Lands)if(L.Owned)N+=L.People.Num();return N;}
 int FTISession::Owned()const {int N=0;for(auto& L:Lands)if(L.Owned)++N;return N;}
-int FTISession::BagSize()const{int N=0; for(int i=0;i<FMath::Min(Pack.Num(),(int)GrainSeed);i++)N+=Pack[i];return N;}
+int FTISession::BagSize()const{int N=0;for(int i=0;i<Pack.Num();i++)if(Storable(i)||(i>=0&&i<GrainSeed))N+=Pack[i];return N;}
 
 

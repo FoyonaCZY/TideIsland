@@ -25,7 +25,13 @@ bool FSim::CanPay(int Value,int Dollars)
     if(Value>S.Wallet&&Value>0)return Fail(TEXT("还差 ")+Tide::Yuan(Value-S.Wallet));
     return Dollars<=S.Treasury.Reserves||Dollars<=0||Fail(TEXT("还差 $")+Tide::Yuan(Dollars-S.Treasury.Reserves));
 }
-int FSim::InterestDue()const{return S.Grace?0:FMath::CeilToInt(S.Debt*(1+S.Difficulty)*.01*FMath::Clamp(1.-Bonus(EBonus::InterestCut),0.,1.));}
+int FSim::InterestDue()const
+{
+    if(S.Grace||S.Debt<=0)return 0;
+    const double Risk=FMath::Clamp(double(S.Debt)/FMath::Max(600,Limit()),0.,1.5);
+    const double Daily=(.004+S.Treasury.Rate*.0014+.006*Risk)*(.75+.25*S.Difficulty);
+    return FMath::CeilToInt(S.Debt*Daily*FMath::Clamp(1.-Bonus(EBonus::InterestCut),0.,1.));
+}
 int FSim::Limit()const{return 1200+S.Fame*33+S.Level*120+S.Owned()*350;}
 bool FSim::Bank(int Action)
 {
@@ -33,14 +39,18 @@ bool FSim::Bank(int Action)
     {
         int N=FMath::Min(600,Limit()-S.Debt);
         if(N<=0)return Fail(TEXT("已达贷款上限"));
-        S.Debt+=N;Change(DebtIn,N);Emit(EHappen::Borrowed,-1,N);
+        S.Debt+=N;Change(DebtIn,N);
+        const int Soaked=FMath::Min(S.Treasury.Loose,N*2/5);S.Treasury.Loose-=Soaked;S.Treasury.Sterilized=FMath::Min(25000,S.Treasury.Sterilized+(N/2-Soaked));
+        Emit(EHappen::Borrowed,-1,N);
         Report(FString::Printf(TEXT("借款 %s  日息 %s"),*Tide::Yuan(N),*Tide::Yuan(InterestDue())));
     }
     else if(Action==1||Action==3)
     {
         int N=FMath::Min3(S.Wallet,S.Debt,Action==1?600:INT_MAX);
         if(N<=0)return Fail(TEXT("无法还款"));
-        S.Debt-=N;Change(DebtOut,-N);Emit(EHappen::Repaid,-1,N);
+        S.Debt-=N;Change(DebtOut,-N);
+        const int Released=FMath::Min(S.Treasury.Sterilized,N/2);S.Treasury.Sterilized-=Released;S.Treasury.Loose+=N/4;
+        Emit(EHappen::Repaid,-1,N);
         Report(FString::Printf(TEXT("还款 %s  剩余 %s"),*Tide::Yuan(N),*Tide::Yuan(S.Debt)));
     }
     else if(Action==2)
@@ -78,6 +88,7 @@ void FSim::PriceEffects(FTILand& L)
     if(S.Day%7==0)
     {
         int I=Roll(GrainSeed);
+        if(!Storable(I))I=Coconuts+(I%10);
         L.Pressure[I]=30;
         Log(FString::Printf(TEXT("%s%s明日看涨"),Isle[L.Id],Goods[I].Label));
     }
@@ -85,17 +96,20 @@ void FSim::PriceEffects(FTILand& L)
 void FSim::RefreshPrices(FTILand& L)
 {
     FRandomStream DayRng(int32(uint32(S.WeatherSeed)+uint32(S.Day)*1231u+L.Id*77u));
+    const int ImportPush=FMath::Clamp(FMath::RoundToInt32((S.Treasury.Course/800.-1.)*35.+(TaxOf(*this,TaxCustoms)-10)*.4),-18,38);
     for(int i=0;i<CountItems;++i)
     {
         int Percent=100+DayRng.RandRange(-10,10)+L.Pressure[i]-FMath::Clamp(L.Stocks[i]-6,-5,22);
+        if(Imports(i))Percent+=ImportPush;
+        if(Exports(i))Percent+=FMath::Clamp((S.Trade.Market.IsValidIndex(i)?S.Trade.Market[i]-100:0)/3,-15,20);
         if(i<6&&S.Crops()==FavoredSeason[i])Percent-=8;
         if(i==Juice&&S.Season()==1)Percent+=24;
         if(i==Pie&&S.Crops()==2)Percent+=21;
         if(L.Id==2&&(i==Fish||i==Crab||i==Pearl))Percent-=14;
-        if(L.Id==1&&i<6)Percent-=13;
+        if(L.Id==1&&(i<6||i==Coconuts||i==Cane||i==Vanilla))Percent-=12;
         if(S.Weather==Gale&&(i==Fish||i==Crab))Percent+=22;
         if(L.Policy==Trade)Percent+=9;
-        L.Prices[i]=!Storable(i)?Goods[i].Price:FMath::Max(2,Goods[i].Price*FMath::Clamp(Percent,55,166)/100);
+        L.Prices[i]=!Storable(i)?Goods[i].Price:FMath::Max(2,Goods[i].Price*FMath::Clamp(Percent,50,185)/100);
     }
 }
 // Dealers pay a bit less than half of what a crate is worth. Shops, orders and parcels are the better way out.

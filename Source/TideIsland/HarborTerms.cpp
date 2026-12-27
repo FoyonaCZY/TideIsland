@@ -49,8 +49,9 @@ const TArray<FTerm>& AllTerms()
     {TEXT("入住率"),TEXT("已住满的床位占比。越高，房租涨得越快，也越有人愿意建房。"),1,EPage::Economy,3},
     {TEXT("人均日租"),TEXT("国民每日支付的房租，随入住率与工资涨跌。"),1,EPage::Economy,3},
     {TEXT("建房回本"),TEXT("低于投资人可接受的天数，便会有人出资建房。"),1,EPage::Economy,3},
-    {TEXT("银行信心"),TEXT("低于 40 停止放贷；跌至 12 银行破产，国民损失三成存款。"),1,EPage::Economy,4},
-    {TEXT("利率"),TEXT("调高可压低物价，但贷款变贵，开店建房的人随之减少。"),1,EPage::Economy,4},
+    {TEXT("银行信心"),TEXT("低于 40 停止放贷；跌至 12 银行破产，准备金越高存款损失越小。"),1,EPage::Economy,4},
+    {TEXT("利率"),TEXT("调高可压低物价并稳汇率，但贷款与国债利息变贵，投资随之放缓。"),1,EPage::Economy,4},
+    {TEXT("实际利率"),TEXT("名义利率减去近期物价涨幅。长期为负会削弱储蓄与银行信心。"),1,EPage::Economy,4},
     {TEXT("准备金"),TEXT("银行须留存、不得放贷的存款比例。调高更稳，可贷的钱更少。"),1,EPage::Economy,4},
     {TEXT("可贷"),TEXT("银行还能借出的钱。为零时，国民难以开店建房。"),1,EPage::Economy,4},
 
@@ -64,18 +65,19 @@ const TArray<FTerm>& AllTerms()
 
     {TEXT("所得税"),TEXT("从国民工资中扣除。调高会减少国民的实际收入。"),2,EPage::Treasury,0},
     {TEXT("企业税"),TEXT("对企业利润征收。超过 14% 会引起商会不满。"),2,EPage::Treasury,0},
-    {TEXT("关税"),TEXT("对进口商品征收。超过 10% 会引起商会不满。"),2,EPage::Treasury,0},
+    {TEXT("关税"),TEXT("向进口征税可保护本土生产，过高会推升物价并招致走私与报复。"),2,EPage::Treasury,0},
     {TEXT("旅客税"),TEXT("按入境游客人头征收。"),2,EPage::Treasury,0},
     {TEXT("房产税"),TEXT("对民营房屋与店铺征收，地段越好，税额越高。"),2,EPage::Treasury,0},
     {TEXT("预算"),TEXT("拨款比例决定服务效率，100% 为标准。"),2,EPage::Treasury,0},
     {TEXT("公务员"),TEXT("国营单位的日薪。低于市场价，人手会流向民营企业。"),2,EPage::Treasury,0},
-    {TEXT("汇率"),TEXT("1 美元可换的贝元。固定汇率靠消耗外汇维持，浮动汇率随供求变动。"),2,EPage::Treasury,2},
-    {TEXT("结汇"),TEXT("美元收入中换成贝元入库的比例，其余留作外汇。"),2,EPage::Treasury,2},
-    {TEXT("兑换"),TEXT("将外汇换成贝元，立即入库。"),2,EPage::Treasury,2},
+    {TEXT("汇率"),TEXT("1 美元可兑的贝元。本币贬值利好出口与旅游，但进口会变贵。"),2,EPage::Treasury,2},
+    {TEXT("结汇"),TEXT("创汇换成贝元入库的比例。过高易致货币超发与外逃，留汇可降进口成本。"),2,EPage::Treasury,2},
+    {TEXT("兑换"),TEXT("央行在汇市买卖美元：卖汇回笼贝元稳汇率，买汇补充储备。"),2,EPage::Treasury,2},
     {TEXT("印钞"),TEXT("增发货币可解燃眉之急，随后数周将推高全岛物价。"),2,EPage::Treasury,2},
-    {TEXT("国债"),TEXT("向国内借款，每日付息，直到还清本金。"),2,EPage::Treasury,3},
+    {TEXT("国债"),TEXT("向国内发债回笼闲钱，每日按利率与负债水平付息。"),2,EPage::Treasury,3},
     {TEXT("借贷上限"),TEXT("国库最多可以欠下的本金。"),2,EPage::Treasury,3},
-    {TEXT("外债"),TEXT("欠外国的美元，按条约分期偿还。"),2,EPage::Treasury,3},
+    {TEXT("外债"),TEXT("欠外国的美元与货币互换，按期以外汇偿还。"),2,EPage::Treasury,3},
+    {TEXT("货币互换"),TEXT("外汇告急时向友好国家借入美元救急，日后分期归还。"),2,EPage::Treasury,3},
 
     {TEXT("国际价格"),TEXT("每箱售出可得的美元，每日波动。"),3,EPage::Trade,0},
     {TEXT("自动出口"),TEXT("开启后每日自动装船，按国际价格售出。"),3,EPage::Trade,0},
@@ -126,6 +128,8 @@ FString TermValue(const Tide::FSim& G,const FString& Name)
     if(Name==TEXT("入住率"))return Percent(HomesTaken(L));
     if(Name==TEXT("银行信心"))return N(Q.Trust);
     if(Name==TEXT("利率"))return N(S.Treasury.Rate)+TEXT("%");
+    if(Name==TEXT("实际利率"))return FString::Printf(TEXT("%+.1f%%"),RealRate(G));
+    if(Name==TEXT("货币互换"))return Dollars(S.Treasury.SwapDebt);
     if(Name==TEXT("准备金"))return N(Q.Hold)+TEXT("%");
     if(Name==TEXT("可贷"))return Tens(LendRoom(G));
     if(Name==TEXT("汇率"))return FString::Printf(TEXT("%.2f"),S.Treasury.Course*.01);

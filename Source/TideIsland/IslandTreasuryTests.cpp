@@ -1,6 +1,10 @@
 #include "IslandEconomics.h"
 #include "IslandTestKit.h"
 #include "IslandOutlook.h"
+#include "IslandServices.h"
+#include "IslandSupply.h"
+#include "IslandTrade.h"
+#include "IslandWorld.h"
 
 // Two purses: what lies where, and what happens when one of them is empty.
 #if WITH_DEV_AUTOMATION_TESTS
@@ -145,5 +149,113 @@ bool FTideFuelTest::RunTest(const FString&)
     TideKit::Until(G,4,Dusk-1);G.S.Treasury.Reserves=0;L.Stocks[Fuel]=0;L.Visitors=0;G.S.Economy.Ships=true;for(int& Keep:G.S.Trade.Keep)Keep=-1;G.Progress(1);TestTrue(TEXT("Dark again"),G.S.Treasury.Dry);
     TideKit::Until(G,5,Dusk-1);G.S.Treasury.Reserves=4000;G.Progress(1);TestTrue(TEXT("With dollars the lights come back"),!G.S.Treasury.Dry&&L.Power>=160);
     return TideKit::Sound(*this,G,TEXT("Fuel"));
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTideInterventionTest,"TideIsland.Simulation.TreasuryIntervention",TideKit::Flags)
+bool FTideInterventionTest::RunTest(const FString&)
+{
+    FSim G;TideKit::Rich(G,108);SetPeg(G,false);auto& Q=G.S.Treasury;
+    const int Limit=BuyDollarsLimit(G);
+    TestTrue(TEXT("The FX market has finite daily depth"),Limit>=120);
+    TestFalse(TEXT("Cannot buy negative or zero dollars"),BuyDollars(G,0));
+    TestFalse(TEXT("Cannot buy beyond daily market depth"),BuyDollars(G,Limit+100));
+    const int Wallet0=G.S.Wallet,Res0=Q.Reserves,Fair0=Q.Fair,Course0=Q.Course,Loose0=Q.Loose;
+    const int ExpectedCost=BuyDollarsCost(G,100);
+    TestTrue(TEXT("Central bank buys dollars on the market"),BuyDollars(G,100));
+    TestEqual(TEXT("Reserves rise by bought sum"),Q.Reserves-Res0,100);
+    TestEqual(TEXT("Treasury pays the quoted yuan cost"),Wallet0-G.S.Wallet,ExpectedCost);
+    TestTrue(TEXT("Buying dollars injects domestic liquidity and weakens fair rate"),Q.Loose>Loose0&&Q.Fair>=Fair0&&Q.Course>=Course0);
+
+    // Selling dollars soaks up domestic liquidity and pulls market exchange rate down
+    const int LooseBeforeSell=Q.Loose,FairBeforeSell=Q.Fair,Wallet1=G.S.Wallet,Res1=Q.Reserves,Gain=AtHome(G,100);
+    TestTrue(TEXT("Central bank sells dollars back"),SwapDollars(G,100));
+    TestEqual(TEXT("Reserves drop by sold sum"),Res1-Q.Reserves,100);
+    TestEqual(TEXT("Treasury receives domestic money"),G.S.Wallet-Wallet1,Gain);
+    TestTrue(TEXT("Selling dollars drains loose liquidity and cools fair rate"),Q.Loose<LooseBeforeSell&&Q.Fair<=FairBeforeSell);
+
+    // Domestic bond issuance also sterilizes excess liquidity
+    Q.Loose=800;const int Ster0=Q.Sterilized;
+    TestTrue(TEXT("State borrows via domestic bonds"),G.Bank(0));
+    TestTrue(TEXT("Bond issuance sterilizes loose money"),Q.Loose<800&&Q.Sterilized>Ster0);
+    return TideKit::Sound(*this,G,TEXT("Intervention"));
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTideSurrenderChannelsTest,"TideIsland.Simulation.TreasurySurrenderChannels",TideKit::Flags)
+bool FTideSurrenderChannelsTest::RunTest(const FString&)
+{
+    // Private FX retention cushions import supply costs, while aggressive mandatory surrender leaks FX when overvalued and expands liquidity
+    FSim Low,High;TideKit::Rich(Low,412);TideKit::Rich(High,412);
+    SetSurrender(Low,20);SetSurrender(High,95);
+    TestTrue(TEXT("Lower surrender cushions imported supply prices"),WholesalePrice(Low,SteelSheet,false)<WholesalePrice(High,SteelSheet,false));
+
+    High.S.Treasury.Fair=High.S.Treasury.Course*120/100;
+    EarnAbroad(High,DollarExport,500);
+    TideKit::Until(High,2);
+    TestTrue(TEXT("Excessive mandatory surrender under overvaluation leaks FX offshore"),High.S.Treasury.Leaked>0);
+
+    for(int D=0;D<10;++D)
+    {
+        EarnDollars(Low,Export,DollarExport,600);
+        EarnDollars(High,Export,DollarExport,600);
+        Low.Progress(16*60);High.Progress(16*60);
+    }
+    TestTrue(FString::Printf(TEXT("High unsterilized FX surrender pushes prices higher (%d vs %d)"),High.S.Treasury.Prices,Low.S.Treasury.Prices),High.S.Treasury.Prices>Low.S.Treasury.Prices);
+    return TideKit::Sound(*this,Low,TEXT("LowSurrender"))&&TideKit::Sound(*this,High,TEXT("HighSurrender"));
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTideTariffAndUpgradingTest,"TideIsland.Simulation.EconomyTariffsAndUpgrading",TideKit::Flags)
+bool FTideTariffAndUpgradingTest::RunTest(const FString&)
+{
+    FSim G;TideKit::Rich(G,733);StateRuns(G);auto& L=G.Here();
+    // 1. Tariff Laffer curve & anti-smuggling enforcement
+    G.S.Treasury.Consumed=1000;
+    SetTax(G,TaxCustoms,25);const int Yield25=LeviesTonight(G).Customs;
+    SetTax(G,TaxCustoms,40);const int Yield40Raw=LeviesTonight(G).Customs;
+    TestTrue(FString::Printf(TEXT("Smuggling erodes marginal customs yield above 25%% (%d vs %d)"),Yield40Raw,Yield25*40/25),Yield40Raw<Yield25*40/25);
+    for(int I=0;I<3;++I)TideKit::Put(G,Police);
+    TideKit::Until(G,G.S.Day+1);
+    G.S.Treasury.Consumed=1000;
+    const int Yield40Policed=LeviesTonight(G).Customs;
+    TestTrue(FString::Printf(TEXT("Stronger safety policing curbs smuggling (%d vs %d)"),Yield40Policed,Yield40Raw),Yield40Policed>Yield40Raw);
+
+    // 2. v10 storable goods in bag and wholesale orders validate cleanly
+    const int Bag0=G.S.BagSize();
+    TestTrue(TEXT("Can hold v10 medicine in bag"),G.Give(Medicine,5));
+    TestEqual(TEXT("v10 storable goods count toward BagSize"),G.S.BagSize()-Bag0,5);
+    TestTrue(TEXT("Wholesale accepts v10 goods"),Wholesale(G,Medicine,6,false));
+    TestTrue(TEXT("Save validator accepts v10 wholesale cargo"),FSim::Valid(G.S));
+
+    // 3. Shipyard, Offices, DataCentre FX generation and Phosphate finite depletion
+    for(int K:{Apt,Apt,Apt,College,Wind,Wind,Wind,Wind,Mast,CableStation})TideKit::Put(G,K);
+    Settle(G,L,24);
+    const int OffId=TideKit::Put(G,Offices),DcId=TideKit::Put(G,DataCentre),YardId=TideKit::Put(G,Shipyard),MineId=TideKit::Put(G,Phosphate);
+    TestTrue(TEXT("Modern export buildings placed"),OffId>0&&DcId>0&&YardId>0&&MineId>0);
+    for(auto& R:L.People)R.Learning=2;
+    if(MineId>0){auto* Mine=L.ById(MineId);Mine->Priority=2;}
+    TideKit::Until(G,G.S.Day+1);
+    L.Stocks[SteelSheet]=40;L.Stocks[MachineParts]=40;
+    const int FeeWithYard=G.FreightFee(40);
+    if(MineId>0){auto* Mine=L.ById(MineId);Mine->Delivered=419;}
+    const int ExportBefore=G.S.Treasury.Flow[DollarExport];
+    TideKit::Until(G,G.S.Day,17*60);
+    TestTrue(TEXT("Modern service & ship industries earn export FX"),G.S.Treasury.Flow[DollarExport]>ExportBefore);
+    if(MineId>0)
+    {
+        const auto* Mine=L.ById(MineId);
+        TestTrue(TEXT("Phosphate deposit depletes at reserve cap and marks spoiled ground"),Mine&&Mine->Delivered>=420&&L.Spoiled.Num()>0);
+    }
+    FSim NoYard;TideKit::Rich(NoYard,733);
+    TestTrue(TEXT("Shipyard lowers inter-island freight cost"),FeeWithYard<NoYard.FreightFee(40));
+
+    // 4. New Presidential Desk offers: currency swap & tariff negotiation
+    FTIOffer Swap;Swap.Id=G.S.Next++;Swap.Kind=OfferSwap;Swap.Country=Norland;Swap.Money=800;Swap.Many=880;Swap.Due=G.S.Day+2;
+    G.S.Economy.Offers.Add(Swap);
+    const int ResBeforeSwap=G.S.Treasury.Reserves;
+    TestTrue(TEXT("Currency swap offer approved"),Answer(G,Swap.Id,true));
+    TestEqual(TEXT("Swap adds immediate reserves and records swap obligation"),FIntPoint(G.S.Treasury.Reserves-ResBeforeSwap,G.S.Treasury.SwapDebt),FIntPoint(800,880));
+
+    FTIOffer Tariff;Tariff.Id=G.S.Next++;Tariff.Kind=OfferTariff;Tariff.Country=Balon;Tariff.Place=Coconuts;Tariff.Many=15;Tariff.Money=300;Tariff.Due=G.S.Day+2;
+    G.S.Economy.Offers.Add(Tariff);
+    const int MktBefore=G.S.Trade.Market[Coconuts];
+    TestTrue(TEXT("Rejecting tariff talk triggers export retaliation"),Answer(G,Tariff.Id,false));
+    TestTrue(TEXT("Target export market price takes retaliation hit"),G.S.Trade.Market[Coconuts]<MktBefore);
+    return TideKit::Sound(*this,G,TEXT("TariffAndUpgrading"));
 }
 #endif
